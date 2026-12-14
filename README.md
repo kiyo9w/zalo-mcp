@@ -14,16 +14,14 @@ Bảng web mở ở http://127.0.0.1:4848 (Zalo MCP tự chạy bảng này khi 
 
 1. Mở **Bản tin**. Bảng báo có bao nhiêu tin mới kể từ bản tin gần nhất.
 2. Bấm **Cập nhật bản tin**. Claude mở ra với câu hỏi đã điền sẵn; bấm Enter. Claude đọc tin, viết bản tin và lưu lên bảng; bảng tự hiện bản mới.
-3. Thấy một ý đáng chú ý: bấm **chip nguồn** (tên nhóm và ngày) để đọc tin gốc cùng các tin xung quanh, và hỏi Claude về đúng tin đó.
+3. Bấm tên nhóm dưới mỗi ý để mở đúng tin nhắn gốc và đọc các tin xung quanh. Bấm **Hỏi Claude** để sửa câu hỏi trước khi mở Claude.
 
-Bốn trang:
+- **Bản tin**: chọn một chủ đề trong danh sách để đọc tin từ các nhóm. Bấm **+** để thêm chủ đề hoặc **Sửa chủ đề** để đổi từ khóa.
+- **Tài liệu**: mở tài liệu, đọc phần tóm tắt hoặc nhờ Claude tóm tắt tài liệu mới.
+- **Nhóm**: chọn cuộc trò chuyện để đọc tin. Bấm biểu tượng bộ lọc để chọn nhóm cho bản tin sau. Nhóm bỏ chọn vẫn tìm và đọc được.
+- **Cài đặt**: chọn ứng dụng Claude hoặc Claude Code và sửa ghi chú trong **Cá nhân hóa bản tin**.
 
-- **Bản tin**: điều quan trọng nhất, từng chủ đề kèm nguồn, mục "Cần bạn" (việc có hạn hoặc cần quyết) và tài liệu đáng đọc.
-- **Chủ đề**: ghi chú Claude tự viết về bạn (làm ngành gì, theo dõi gì) để bản tin nói đúng chuyện của bạn, sửa được nếu sai; và các chủ đề theo dõi (từ khóa sửa được). Mỗi chủ đề mở ra toàn bộ tin từ mọi nhóm, xem được ngay cả khi chưa nhờ Claude.
-- **Tài liệu**: file nhận được từ mọi nhóm, kèm ghi chú Claude đã đọc. Nút "Nhờ Claude đọc N file mới".
-- **Nhóm**: công tắc đưa từng nhóm vào bản tin hay không. Tắt nhóm toàn quảng cáo cho gọn; nhóm đã tắt vẫn tìm và đọc được.
-
-Ô tìm kiếm (phím `/`) tìm trong mọi nhóm, gõ không dấu cũng được. Bấm ảnh tài khoản ở góc phải để chọn nút "Hỏi Claude" mở **ứng dụng Claude** hay **Claude Code**; câu hỏi luôn được chép sẵn vào clipboard phòng khi liên kết không mở được.
+Nhấn `/` để tìm tin nhắn trong mọi nhóm, kể cả khi gõ không dấu. Trên màn hình nhỏ, bấm nút danh sách ở góc trái để tìm kiếm hoặc chọn chủ đề.
 
 ### Nói thẳng với Claude (không cần bảng)
 
@@ -63,7 +61,7 @@ cp -R skills/zalo-assistant ~/.claude/skills/
 
 1. Nói với Claude: **"Đăng nhập Zalo"**. Claude hiện mã QR. Mở Zalo trên điện thoại, quét mã, bấm Đồng ý.
 2. Nói: **"Đồng bộ tin 7 ngày từ điện thoại"** (hoặc bấm "Lấy tin cũ từ điện thoại" ở trang Nhóm). Zalo hỏi trên điện thoại, bấm Đồng ý (giữ màn hình sáng, mở app Zalo). Sau đó tin mới tự về theo thời gian thực.
-3. Mở bảng, bấm **Nhờ Claude làm bản tin đầu tiên**. Điền ô "bạn làm ngành gì" ở trang Chủ đề để bản tin nói đúng chuyện của bạn.
+3. Mở bảng, bấm **Tạo bản tin**. Xem hoặc sửa ghi chú trong **Cài đặt → Cá nhân hóa bản tin**.
 
 ## Chạy nền liên tục
 

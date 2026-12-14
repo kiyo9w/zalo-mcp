@@ -2,9 +2,9 @@
   "manifest_version": "0.3",
   "name": "zalo-mcp",
   "display_name": "Zalo cho Claude",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Claude gom tin từ nhiều nhóm Zalo thành bản tin theo chủ đề, mỗi ý có nguồn bấm kiểm tra được; đọc file nhận được; gửi tin khi bạn đồng ý. Dữ liệu lưu trên máy bạn.",
-  "long_description": "Đăng nhập Zalo cá nhân bằng mã QR. Zalo cho Claude đi kèm một bảng web trên máy bạn (http://127.0.0.1:4848) gồm Bản tin theo chủ đề (mỗi ý kèm nguồn, bấm vào xem tin gốc), Chủ đề, Tài liệu và Nhóm. Bạn nhờ Claude làm bản tin bằng một nút trên bảng hoặc chọn trong menu \"+\" của ứng dụng Claude; kết quả hiện lên bảng. Claude chỉ gửi tin sau khi bạn xem bản xem trước và đồng ý. Dùng thư viện không chính thức zca-js: có thể vi phạm điều khoản Zalo, nên dùng tài khoản phụ.",
+  "long_description": "Đăng nhập Zalo cá nhân bằng mã QR. Zalo cho Claude đi kèm một bảng web trên máy bạn (http://127.0.0.1:4848) gồm Bản tin theo chủ đề (mỗi ý kèm nguồn, bấm vào xem tin gốc), Tài liệu và Nhóm. Bạn nhờ Claude làm bản tin bằng một nút trên bảng hoặc chọn trong menu \"+\" của ứng dụng Claude; kết quả hiện lên bảng. Claude chỉ gửi tin sau khi bạn xem bản nháp và đồng ý. Dùng thư viện không chính thức zca-js: có thể vi phạm điều khoản Zalo, nên dùng tài khoản phụ.",
   "author": {
     "name": "Zalo MCP"
   },
