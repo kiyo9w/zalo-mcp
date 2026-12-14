@@ -97,7 +97,9 @@ export function openDb(path = DB_PATH): DatabaseSync {
       created_at INTEGER NOT NULL
     );
   `);
-  try { db.exec("ALTER TABLE chats ADD COLUMN pref TEXT"); } catch { /* column exists */ }
+  for (const col of ["chats ADD COLUMN pref TEXT", "chats ADD COLUMN avatar TEXT", "chats ADD COLUMN avatar_mix TEXT", "people ADD COLUMN avatar TEXT"]) {
+    try { db.exec(`ALTER TABLE ${col}`); } catch { /* column exists */ }
+  }
   return db;
 }
 
@@ -124,6 +126,41 @@ export function upsertChat(id: string, type: ChatType, patch: { name?: string | 
          last_ts = MAX(chats.last_ts, excluded.last_ts)`,
     )
     .run(id, type, patch.name ?? null, patch.memberCount ?? null, patch.lastTs ?? 0);
+}
+
+/**
+ * Real pictures from Zalo's directory. A group without its own picture gets up to four member photos,
+ * which is how Zalo itself draws such a group. Empty values leave what is stored.
+ */
+export function setChatAvatar(id: string, avatar: string | null | undefined, mix?: string[]): void {
+  const m = (mix ?? []).filter(isImageUrl).slice(0, 4);
+  openDb()
+    .prepare("UPDATE chats SET avatar = COALESCE(?, avatar), avatar_mix = COALESCE(?, avatar_mix) WHERE id = ?")
+    .run(isImageUrl(avatar) ? avatar : null, m.length ? JSON.stringify(m) : null, id);
+}
+
+export function setPersonAvatar(id: string, name: string | null | undefined, avatar: string | null | undefined): void {
+  if (!isImageUrl(avatar)) return;
+  openDb()
+    .prepare("INSERT INTO people (id, name, avatar) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET avatar = excluded.avatar, name = COALESCE(excluded.name, people.name)")
+    .run(id, name || null, avatar);
+}
+
+/** Only http(s) picture links are kept; Zalo uses empty strings and default-avatar paths for "no photo". */
+export function isImageUrl(u: string | null | undefined): u is string {
+  return typeof u === "string" && /^https?:\/\//.test(u) && !/default|avatar_default/i.test(u);
+}
+
+export interface ChatImage { avatar: string | null; mix: string[] }
+export function chatImage(id: string): ChatImage {
+  const r = openDb().prepare("SELECT avatar, avatar_mix AS mix FROM chats WHERE id = ?").get(id) as { avatar: string | null; mix: string | null } | undefined;
+  let mix: string[] = [];
+  try { mix = r?.mix ? (JSON.parse(r.mix) as string[]) : []; } catch { /* bad json */ }
+  return { avatar: r?.avatar ?? null, mix };
+}
+export function personAvatar(id: string): string | null {
+  const r = openDb().prepare("SELECT avatar FROM people WHERE id = ?").get(id) as { avatar: string | null } | undefined;
+  return r?.avatar ?? null;
 }
 
 export function upsertPerson(id: string, name: string | null | undefined): void {

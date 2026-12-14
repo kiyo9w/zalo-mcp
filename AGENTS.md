@@ -1,6 +1,6 @@
 # zalo-mcp
 
-MCP server + local dashboard that lets Claude (Claude Desktop or Claude Code) turn a personal Zalo account into a sourced, topic-based briefing, read files and keep a strategy notebook. Built on `zca-js` (reverse-engineered Zalo Web protocol). Unofficial; can get an account locked.
+MCP server + local dashboard that lets Claude (Claude Desktop or Claude Code) turn a personal Zalo account into a sourced, topic-based briefing, and read files. Built on `zca-js` (reverse-engineered Zalo Web protocol). Unofficial; can get an account locked.
 
 ## Design in one paragraph
 The dashboard and Claude share one SQLite workspace. The UI never calls a model: buttons build a short prompt and open Claude (`claude://claude.ai/new?q=` or `claude://code/new?q=`, always also copied to the clipboard); Claude reads through `zalo_*` tools and writes results back (`zalo_save_brief`, `zalo_save_file_notes`); the page polls `/api/pulse` and shows them. Deliberately small: four pages (Bản tin, Chủ đề, Tài liệu, Nhóm), no model calls from the page, no notebook, no multi-select, no background `claude -p` run (all were built and cut as clutter). Every claim Claude saves carries message `#id` refs, validated on save; a chip opens the message in context. Topics are keyword sets matched by FTS5, so the radar and topic streams work with no model. The playbook text lives once in `src/playbook.ts` and is served three ways: server `instructions` (kept under ~2 KB), MCP prompts (slash menu in Claude Code, "+" menu in Claude Desktop) and the `zalo_playbook` tool (what the dashboard prompts name).
@@ -11,7 +11,8 @@ The dashboard and Claude share one SQLite workspace. The UI never calls a model:
 - `src/db.ts` SQLite (`node:sqlite`, FTS5 `unicode61 remove_diacritics 2` so unaccented Vietnamese matches); tables chats, people, messages, messages_fts, kv, topics, briefs, file_notes. (Older test DBs may still hold unused `notes`/`picks` tables.)
 - `src/workspace.ts` topics and stats, briefs (ref validation), file notes, profile (`profile.md`).
 - `src/playbook.ts` instructions + three playbooks (ban_tin, chu_de, tai_lieu). `src/tools.ts` the MCP tools; `src/server.ts` role decision, stdio, prompts.
-- `src/dashboard.ts` loopback HTTP API + `web/index.html` (single file: Bản tin, Chủ đề, Tài liệu, Nhóm, source drawer, search).
+- `src/dashboard.ts` loopback HTTP API + `web/index.html` (single file: Bản tin, Chủ đề, Tài liệu, Nhóm, source drawer, search). Font: Be Vietnam Pro woff2 in `web/fonts` (OFL), served at `/fonts/`.
+- Pictures are real Zalo photos only: `refreshDirectory()` stores group `fullAvt`/`avt`, up to four member photos for a group without one (`chats.avatar_mix`), friend and member avatars (`people.avatar`) and the account's own (`kv self_avatar`); it then looks up photos for recent senders with `getGroupMembersInfo`. Link messages keep `thumb` in `raw`. No photo, or a link that fails: the page shows the name only, never a coloured initial or placeholder.
 - `skills/zalo-assistant/SKILL.md` thin skill (routing table + rules; detail is in `zalo_playbook`). `.claude-plugin/` + `.mcp.json` Claude Code plugin; `manifest.json` `.mcpb`.
 - `scripts/mcp-smoke.mjs` MCP client against `serve` (instructions, prompts, tools, real reads).
 
@@ -34,4 +35,6 @@ ZALO_MCP_HOME=~/.zalo-mcp-test node scripts/probe-sync.mjs      # phone sync + i
 ZALO_MCP_HOME=~/.zalo-mcp-test node scripts/mcp-smoke.mjs       # MCP client against `serve`
 ZALO_MCP_HOME=~/.zalo-mcp-test node dist/cli.js daemon          # dashboard on :4848 without Claude
 ```
+`node scripts/fixture-dashboard.mjs [--empty]` (after `npm run build`) serves the dashboard on made-up data in a temp folder, with a few broken picture links, for checking the page without a login.
+
 `ZALO_MCP_HOME` selects the data folder (default `~/.zalo-mcp`). After editing `web/index.html` hash-only navigation does not reload: use a real reload.

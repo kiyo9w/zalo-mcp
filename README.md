@@ -23,7 +23,7 @@ Bốn trang:
 - **Tài liệu**: file nhận được từ mọi nhóm, kèm ghi chú Claude đã đọc. Nút "Nhờ Claude đọc N file mới".
 - **Nhóm**: công tắc đưa từng nhóm vào bản tin hay không. Tắt nhóm toàn quảng cáo cho gọn; nhóm đã tắt vẫn tìm và đọc được.
 
-Ô tìm kiếm (phím `/`) tìm trong mọi nhóm, gõ không dấu cũng được. Nút bánh răng chọn nút "Hỏi Claude" mở **ứng dụng Claude** hay **Claude Code**; câu hỏi luôn được chép sẵn vào clipboard phòng khi liên kết không mở được.
+Ô tìm kiếm (phím `/`) tìm trong mọi nhóm, gõ không dấu cũng được. Bấm ảnh tài khoản ở góc phải để chọn nút "Hỏi Claude" mở **ứng dụng Claude** hay **Claude Code**; câu hỏi luôn được chép sẵn vào clipboard phòng khi liên kết không mở được.
 
 ### Nói thẳng với Claude (không cần bảng)
 

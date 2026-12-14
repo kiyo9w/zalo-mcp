@@ -15,7 +15,7 @@
     "dev": "tsc -p . --watch",
     "start": "node dist/cli.js serve",
     "login": "node dist/cli.js login",
-    "test": "node --test dist/test/",
+    "test": "node --test \"dist/test/**/*.test.js\"",
     "pack": "bash scripts/pack.sh"
   },
   "license": "MIT",
