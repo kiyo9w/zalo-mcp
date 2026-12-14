@@ -1,7 +1,7 @@
 import { Zalo, ThreadType, type API, type Message } from "zca-js";
 import { loadCreds } from "./creds.js";
 import {
-  insertMessage, kvGet, kvSet, openDb, setFilePath, upsertChat, upsertPerson, type NewMessage,
+  insertMessage, isImageUrl, kvGet, kvSet, openDb, setChatAvatar, setFilePath, setPersonAvatar, upsertChat, upsertPerson, type NewMessage,
 } from "./db.js";
 import { downloadAttachment } from "./files.js";
 import { toNewMessage } from "./ingest.js";
@@ -35,6 +35,7 @@ export class ZaloSession {
     this.selfName = String(p.displayName ?? p.zaloName ?? "");
     kvSet("self_id", this.selfId);
     kvSet("self_name", this.selfName);
+    if (isImageUrl(p.avatar)) { kvSet("self_avatar", p.avatar); setPersonAvatar(this.selfId, this.selfName, p.avatar); }
   }
 
   private cipherReady = false;
@@ -127,8 +128,11 @@ export class ZaloSession {
     }
   }
 
-  /** Refresh group names and friend names so chats are readable ("Nhóm Kinh tế", not "7203…"). */
-  async refreshDirectory(): Promise<{ groups: number; friends: number }> {
+  /**
+   * Refresh group names, friend names and their real pictures, so chats are readable ("Nhóm Kinh tế", not "7203…")
+   * and the dashboard can show the photos people know from Zalo.
+   */
+  async refreshDirectory(): Promise<{ groups: number; friends: number; photos: number }> {
     let groups = 0;
     let friends = 0;
     const all = await this.api.getAllGroups();
@@ -137,6 +141,9 @@ export class ZaloSession {
       const info = await this.api.getGroupInfo(ids.slice(i, i + 40));
       for (const [id, g] of Object.entries(info.gridInfoMap ?? {})) {
         upsertChat(id, "group", { name: g.name, memberCount: g.totalMember });
+        const mems = g.currentMems ?? [];
+        for (const m of mems) setPersonAvatar(m.id, m.dName || m.zaloName, m.avatar);
+        setChatAvatar(id, g.fullAvt || g.avt, mems.map((m) => m.avatar));
         groups++;
       }
     }
@@ -145,13 +152,34 @@ export class ZaloSession {
         const name = f.displayName || f.zaloName;
         upsertPerson(f.userId, name);
         upsertChat(f.userId, "user", { name });
+        setPersonAvatar(f.userId, name, f.avatar);
+        setChatAvatar(f.userId, f.avatar);
         friends++;
       }
     } catch (e) {
       log("friends list failed:", e instanceof Error ? e.message : e);
     }
+    let photos = 0;
+    try { photos = await this.refreshSenderPhotos(); } catch (e) { log("sender photos failed:", e instanceof Error ? e.message : e); }
     kvSet("directory_at", String(Date.now()));
-    return { groups, friends };
+    return { groups, friends, photos };
+  }
+
+  /** Photos for people who wrote in the last 30 days but are neither friends nor in a group's first member page. */
+  private async refreshSenderPhotos(): Promise<number> {
+    const missing = (openDb().prepare(
+      `SELECT DISTINCT m.sender_id AS id FROM messages m LEFT JOIN people p ON p.id = m.sender_id
+       WHERE m.ts >= ? AND m.sender_id != '' AND p.avatar IS NULL LIMIT 600`,
+    ).all(Date.now() - 30 * 86_400_000) as unknown as { id: string }[]).map((r) => r.id);
+    let n = 0;
+    for (let i = 0; i < missing.length; i += 50) {
+      const r = await this.api.getGroupMembersInfo(missing.slice(i, i + 50));
+      for (const [id, p] of Object.entries(r.profiles ?? {})) {
+        const uid = id.replace(/_0$/, "");
+        if (isImageUrl(p.avatar)) { setPersonAvatar(uid, p.displayName || p.zaloName, p.avatar); n++; }
+      }
+    }
+    return n;
   }
 
   status() {

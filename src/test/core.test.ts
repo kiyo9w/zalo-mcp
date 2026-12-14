@@ -97,3 +97,19 @@ test("file notes attach only to file messages and show up in the notes map", () 
   assert.equal(ws.fileNotes().get(fileMsg)?.note, "Báo cáo quý");
   assert.ok(!ws.fileNotes().has(textMsg));
 });
+
+test("only real photo links are stored; a group without its own photo keeps up to four member photos", () => {
+  db.upsertChat("g9", "group", { name: "Nhóm ảnh" });
+  assert.equal(db.isImageUrl("https://s120-ava-talk.zadn.vn/a/b.jpg"), true);
+  assert.equal(db.isImageUrl("https://s120-ava-talk.zadn.vn/avatar_default/x.png"), false);
+  assert.equal(db.isImageUrl(""), false);
+  db.setChatAvatar("g9", "", ["https://x.example/1.jpg", "", "https://x.example/2.jpg", "javascript:alert(1)", "https://x.example/3.jpg", "https://x.example/4.jpg", "https://x.example/5.jpg"]);
+  assert.deepEqual(db.chatImage("g9"), { avatar: null, mix: ["https://x.example/1.jpg", "https://x.example/2.jpg", "https://x.example/3.jpg", "https://x.example/4.jpg"] });
+  db.setChatAvatar("g9", "https://x.example/group.jpg");
+  assert.equal(db.chatImage("g9").avatar, "https://x.example/group.jpg");
+  assert.equal(db.chatImage("g9").mix.length, 4, "an empty update keeps what is stored");
+  db.setPersonAvatar("u9", "Hà", "https://x.example/ha.jpg");
+  db.setPersonAvatar("u9", null, "https://x.example/default.png");
+  assert.equal(db.personAvatar("u9"), "https://x.example/ha.jpg");
+  assert.equal(db.personName("u9"), "Hà");
+});

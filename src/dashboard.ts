@@ -3,7 +3,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { dirname, extname, join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { resolveChat } from "./chats.js";
-import { SELECT_MSG, getMessage, getMessages, kvGet, openDb, searchMessages, setChatPref, type ChatPref, type MessageRow } from "./db.js";
+import { SELECT_MSG, chatImage, getMessage, getMessages, isImageUrl, kvGet, openDb, personAvatar, searchMessages, setChatPref, type ChatPref, type MessageRow } from "./db.js";
 import { deleteTopic, fileNotes, freshness, getProfile, listBriefs, listTopics, resolveRefs, saveTopic, setProfile, sourceStats, topicMessages, topicStats } from "./workspace.js";
 import { FILES_DIR } from "./paths.js";
 import { startSync, type Runtime } from "./runtime.js";
@@ -11,7 +11,7 @@ import { startSync, type Runtime } from "./runtime.js";
 const WEB_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "web");
 const MIME: Record<string, string> = {
   ".html": "text/html; charset=utf-8", ".pdf": "application/pdf", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
-  ".gif": "image/gif", ".webp": "image/webp", ".txt": "text/plain; charset=utf-8", ".csv": "text/csv; charset=utf-8", ".json": "application/json",
+  ".gif": "image/gif", ".webp": "image/webp", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8", ".csv": "text/csv; charset=utf-8", ".json": "application/json",
   ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
@@ -35,11 +35,26 @@ function fileSize(raw: string | null | undefined): number | null {
   }
 }
 
+/** Preview picture Zalo attached to a shared link (live messages keep it in content, phone-synced ones in attach). */
+function linkThumb(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  try {
+    const r = JSON.parse(raw) as { content?: { thumb?: string }; attach?: { thumb?: string } };
+    const t = r.content?.thumb ?? r.attach?.thumb;
+    return isImageUrl(t) ? t : null;
+  } catch {
+    return null;
+  }
+}
+
+const whoAvatar = (r: MessageRow) => (r.is_self ? kvGet("self_avatar") : null) ?? personAvatar(r.sender_id);
+
 function msgJson(r: MessageRow) {
   return {
     id: r.id, chatId: r.chat_id, chat: r.chat_name, ts: r.ts, who: r.is_self ? "Tôi" : r.sender_name ?? r.sender_id,
     whoId: r.sender_id, self: !!r.is_self, kind: r.kind, text: r.text, fileName: r.file_name,
     size: r.kind === "file" ? fileSize(r.raw) : null, hasFile: !!(r.file_path || r.file_url),
+    chatImg: chatImage(r.chat_id), whoImg: whoAvatar(r), thumb: r.kind === "link" ? linkThumb(r.raw) : null,
   };
 }
 
@@ -56,6 +71,7 @@ function status(rt: Runtime) {
     lastSyncAt: kvGet("sync_to") ? Number(kvGet("sync_to")) : null,
     syncState: { running: ss.running, hint: ss.hint, error: ss.lastError, report: ss.lastReport && { newMessages: ss.lastReport.newMessages, conversations: ss.lastReport.conversations } },
     profile: getProfile(),
+    selfAvatar: kvGet("self_avatar"),
   };
 }
 
@@ -78,7 +94,8 @@ function briefPayload() {
     topics: p.topics.map((t) => ({ ...t, stat: stats.find((x) => x.name === t.name) ?? null })),
     files,
   };
-  return { brief, refs: Object.fromEntries(refs), fresh: freshness(b.untilId), stats, profile };
+  const refsOut = Object.fromEntries([...refs].map(([id, r]) => [id, { ...r, chatImg: chatImage(r.chatId) }]));
+  return { brief, refs: refsOut, fresh: freshness(b.untilId), stats, profile };
 }
 
 const olderSql = `${SELECT_MSG} WHERE m.chat_id = ? AND (m.ts < ? OR (m.ts = ? AND m.id < ?)) ORDER BY m.ts DESC, m.id DESC LIMIT ?`;
@@ -93,7 +110,7 @@ function contextPayload(id: number, radius: number) {
   const newer = (d.prepare(newerSql).all(m.chat_id, m.ts, m.ts, m.id, radius + 1) as unknown as MessageRow[]);
   const row = d.prepare("SELECT member_count AS memberCount, pref, type FROM chats WHERE id = ?").get(m.chat_id) as { memberCount: number | null; pref: ChatPref; type: string };
   return {
-    chat: { id: m.chat_id, name: m.chat_name, type: row.type, memberCount: row.memberCount, pref: row.pref },
+    chat: { id: m.chat_id, name: m.chat_name, type: row.type, memberCount: row.memberCount, pref: row.pref, img: chatImage(m.chat_id) },
     target: m.id,
     messages: [...older.slice(0, radius).reverse(), m, ...newer.slice(0, radius)].map(msgJson),
     hasOlder: older.length > radius,
@@ -137,6 +154,13 @@ export function startDashboard(rt: Runtime, port: number): Promise<Server> {
         res.end(readFileSync(join(WEB_DIR, "index.html")));
         return;
       }
+      if (path.startsWith("/fonts/")) {
+        const name = path.slice(7);
+        if (!/^[a-z0-9-]+\.woff2$/.test(name) || !existsSync(join(WEB_DIR, "fonts", name))) { res.writeHead(404).end("not found"); return; }
+        res.writeHead(200, { "content-type": MIME[".woff2"], "cache-control": "public, max-age=31536000, immutable" });
+        createReadStream(join(WEB_DIR, "fonts", name)).pipe(res);
+        return;
+      }
       if (path === "/api/status") return json(res, status(rt));
       if (path === "/api/brief") return json(res, briefPayload());
       if (path === "/api/pulse") {
@@ -169,7 +193,7 @@ export function startDashboard(rt: Runtime, port: number): Promise<Server> {
         return json(res, {
           topic: { ...t, stat: topicStats().find((x) => x.id === t.id) },
           messages: rows.slice(0, limit).map(msgJson), more: rows.length > limit,
-          chats: [...per.values()].sort((a, b) => b.n - a.n).slice(0, 12),
+          chats: [...per.values()].sort((a, b) => b.n - a.n).slice(0, 12).map((c) => ({ ...c, img: chatImage(c.id) })),
         });
       }
 
@@ -185,7 +209,7 @@ export function startDashboard(rt: Runtime, port: number): Promise<Server> {
 
       if (path === "/api/profile" && req.method === "POST") { setProfile(String((await readBody(req)).text ?? "").slice(0, 2000)); return json(res, { ok: true }); }
 
-      if (path === "/api/sources") return json(res, { sources: sourceStats() });
+      if (path === "/api/sources") return json(res, { sources: sourceStats().map((c) => ({ ...c, img: chatImage(c.id) })) });
       if (path === "/api/chat-pref" && req.method === "POST") {
         const b = await readBody(req);
         const pref = b.pref === "watch" || b.pref === "mute" ? (b.pref as ChatPref) : null;
@@ -204,7 +228,7 @@ export function startDashboard(rt: Runtime, port: number): Promise<Server> {
         if (!r.chat) return json(res, { error: "not found" }, 404);
         const dir = q.get("dir") === "older" ? "older" : q.get("dir") === "newer" ? "newer" : "latest";
         const info = openDb().prepare("SELECT member_count AS memberCount, pref FROM chats WHERE id = ?").get(r.chat.id) as { memberCount: number | null; pref: ChatPref };
-        return json(res, { chat: { id: r.chat.id, name: r.chat.name, type: r.chat.type, ...info }, ...chatPage(r.chat.id, dir, num(q.get("ts")), num(q.get("mid")), Math.min(num(q.get("limit")) || 40, 100)) });
+        return json(res, { chat: { id: r.chat.id, name: r.chat.name, type: r.chat.type, ...info, img: chatImage(r.chat.id) }, ...chatPage(r.chat.id, dir, num(q.get("ts")), num(q.get("mid")), Math.min(num(q.get("limit")) || 40, 100)) });
       }
       if (path === "/api/search") return json(res, { messages: searchMessages(q.get("q") ?? "", { limit: 40 }).map(msgJson) });
 

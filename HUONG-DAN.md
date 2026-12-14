@@ -13,7 +13,7 @@ Claude đọc các nhóm Zalo của cậu, gom thành **bản tin theo chủ đ�
 
 1. Vào bảng, bấm **Cập nhật bản tin**. Ứng dụng Claude mở ra với câu hỏi đã điền sẵn, cậu bấm **Enter**.
 2. Chờ Claude đọc (vài phút). Quay lại bảng: bản tin tự hiện.
-3. Muốn kiểm tra một ý: bấm vào **thẻ nhóm nhỏ dưới ý đó** để đọc tin gốc. Muốn hỏi sâu: bấm **Hỏi Claude sâu hơn**.
+3. Muốn kiểm tra một ý: bấm vào **thẻ nhóm nhỏ dưới ý đó** để đọc tin gốc. Muốn hỏi sâu: bấm **Hỏi Claude thêm về chủ đề này**.
 
 Bốn mục trên bảng: **Bản tin** · **Chủ đề** (sửa từ khóa, ghi cậu làm ngành gì để Claude nói đúng chuyện của cậu) · **Tài liệu** (file từ mọi nhóm, kèm tóm tắt) · **Nhóm** (tắt nhóm toàn quảng cáo).
 
