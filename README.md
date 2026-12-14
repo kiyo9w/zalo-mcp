@@ -19,7 +19,7 @@ Bảng web mở ở http://127.0.0.1:4848 (Zalo MCP tự chạy bảng này khi 
 Bốn trang:
 
 - **Bản tin**: điều quan trọng nhất, từng chủ đề kèm nguồn, mục "Cần bạn" (việc có hạn hoặc cần quyết) và tài liệu đáng đọc.
-- **Chủ đề**: ô "bạn làm ngành gì" để Claude nói đúng chuyện của bạn, và các chủ đề theo dõi (từ khóa sửa được). Mỗi chủ đề mở ra toàn bộ tin từ mọi nhóm, xem được ngay cả khi chưa nhờ Claude.
+- **Chủ đề**: ghi chú Claude tự viết về bạn (làm ngành gì, theo dõi gì) để bản tin nói đúng chuyện của bạn, sửa được nếu sai; và các chủ đề theo dõi (từ khóa sửa được). Mỗi chủ đề mở ra toàn bộ tin từ mọi nhóm, xem được ngay cả khi chưa nhờ Claude.
 - **Tài liệu**: file nhận được từ mọi nhóm, kèm ghi chú Claude đã đọc. Nút "Nhờ Claude đọc N file mới".
 - **Nhóm**: công tắc đưa từng nhóm vào bản tin hay không. Tắt nhóm toàn quảng cáo cho gọn; nhóm đã tắt vẫn tìm và đọc được.
 

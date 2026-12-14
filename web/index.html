@@ -112,7 +112,9 @@
 
   /* ---- Chủ đề ---- */
   .profile { max-width:720px; margin-bottom:40px; }
-  .profile h4 { font-size:16px; font-weight:600; margin-bottom:4px; } .profile p { color:var(--ink2); font-size:15px; margin-bottom:10px; }
+.profile h4 { font-size:16px; font-weight:600; margin-bottom:4px; } .profile p { color:var(--ink2); font-size:15px; margin-bottom:10px; }
+  .pnotes { margin:0 0 4px; padding-left:20px; display:flex; flex-direction:column; gap:4px; } .pnotes li::marker { color:var(--ink3); }
+  .prow { display:flex; gap:16px; align-items:center; margin-top:12px; flex-wrap:wrap; }
   textarea.in, input.in { width:100%; border:1px solid var(--line); border-radius:12px; padding:11px 14px; background:var(--paper); outline:none; font-size:16px; } textarea.in:focus, input.in:focus { border-color:var(--blue); box-shadow:0 0 0 3px var(--blue-wash); }
   textarea.in { resize:vertical; min-height:80px; }
   .tlist { border-top:1px solid var(--line); }
@@ -300,6 +302,8 @@ function toast(msg) { const el = $('#toast'); el.textContent = msg; el.hidden = 
 // through the zalo_* tools, so a deep link never has to carry data.
 const ASK = {
   brief: () => 'Làm bản tin Zalo mới nhất cho tôi. Gọi zalo_playbook với name=ban_tin và làm theo từng bước.',
+  setup: () => 'Giúp tôi bắt đầu dùng Zalo cho Claude. Gọi zalo_playbook với name=bat_dau và làm theo từng bước.',
+  profile: () => 'Tìm hiểu về tôi qua Zalo và những gì bạn đã biết về tôi, rồi cập nhật ghi chú bằng zalo_save_profile. Làm theo bước 4 của zalo_playbook bat_dau.',
   topic: t => `Về chủ đề "${t}" trong các nhóm Zalo của tôi: các nhóm đang nói gì, đồng thuận hay mâu thuẫn, đáng tin đến đâu, và hệ quả cho công việc của tôi? (zalo_playbook chu_de)`,
   msg: m => `Về tin Zalo #${m.id} trong "${m.chat}": "${(m.text || m.fileName || '').replace(/\s+/g, ' ').slice(0, 160)}". Đọc tin này và các tin xung quanh (zalo_read_messages), giải thích, đánh giá độ tin cậy và hệ quả cho tôi.`,
   file: f => `Đọc file Zalo #${f.id} "${f.fileName}" (zalo_read_file): ý chính, số liệu, độ tin cậy và hệ quả cho công việc của tôi. Ghi chú lại bằng zalo_save_file_notes.`,
@@ -368,7 +372,7 @@ async function pageBrief() {
     $('#view').innerHTML = `<div class="first"><div class="dateline">${esc(longDate(Date.now()))}</div>
       <h2>Chưa có bản tin nào</h2>
       <p>${st?.coverage?.n ? `Đã có ${fmtN(st.coverage.n)} tin từ ${fmtN(st.coverage.chats)} cuộc trò chuyện. ` : ''}Claude sẽ đọc, gom theo chủ đề và ghi rõ mỗi ý lấy từ nhóm nào, để bạn bấm vào xem tin gốc.</p>
-      ${askBtn(ASK.brief(), 'Nhờ Claude làm bản tin đầu tiên')}
+      ${st?.profile ? askBtn(ASK.brief(), 'Nhờ Claude làm bản tin đầu tiên') : askBtn(ASK.setup(), 'Nhờ Claude cài đặt và làm bản tin đầu tiên')}
       <ol class="steps"><li><span><b>Bấm nút trên.</b> Claude mở ra với câu hỏi đã điền sẵn.</span></li><li><span><b>Bấm Enter.</b> Claude đọc tin trong vài phút.</span></li><li><span><b>Quay lại trang này.</b> Bản tin tự hiện, không cần tải lại.</span></li></ol></div>`;
     return;
   }
@@ -394,14 +398,25 @@ async function pageBrief() {
 // ============================ page: topics ============================
 async function pageTopics() {
   const { topics } = await api('/api/topics'); S.topics = topics;
-  const profile = (await api('/api/status')).profile || '';
+  const st = S.status = await api('/api/status');
   $('#view').innerHTML = `<div class="ph"><div class="grow"><h1>Chủ đề</h1><div class="sub">Tin từ mọi nhóm được gom theo từ khóa ngay khi về, không cần chờ Claude.</div></div></div>
-    <section class="profile"><h4>Bạn làm ngành gì, đang cần quyết định gì?</h4><p>Claude dùng mấy câu này để nói đúng chuyện của bạn trong bản tin.</p><textarea class="in" id="prof" placeholder="Ví dụ: Tôi điều hành công ty phân phối thiết bị y tế, đang cân nhắc mở rộng ra miền Trung.">${esc(profile)}</textarea><div style="margin-top:10px"><button class="btn sm" data-act="saveprofile">Lưu</button></div></section>
+    <section class="profile" id="profile">${profileView(st)}</section>
     <div class="tlist">${topics.map(t => `<a class="trow" href="#/topic/${t.id}"><div class="tt"><b>${esc(t.name)}</b><div class="kw">${esc(t.keywords.slice(0, 6).join(', '))}${t.keywords.length > 6 ? `, và ${t.keywords.length - 6} từ khác` : ''}</div></div>
       <div class="spark" title="Số tin mỗi ngày, 7 ngày qua">${(t.days || []).map(n => `<i style="height:${Math.max(2, Math.round(26 * n / Math.max(1, ...(t.days || [1]))))}px"></i>`).join('')}</div>
       <div class="num"><b>${fmtN(t.msgs7d)}</b>tin, ${t.chats7d} nhóm</div>
       <button class="iconbtn" data-act="edittopic" data-id="${t.id}" title="Sửa chủ đề">${ic('edit')}</button></a>`).join('')}</div>
     <div class="addrow"><button class="btn ghost sm" data-act="edittopic" data-id="">${ic('plus')}Thêm chủ đề</button></div>`;
+}
+// Claude's notes about the person: Claude writes them while setting up and keeps them current; the person reads and corrects.
+function profileView(st, editing) {
+  const p = st?.profile || '', m = st?.profileMeta || {};
+  if (editing) return `<h4>Sửa ghi chú về bạn</h4><p>Mỗi dòng một ý. Claude sẽ giữ những gì bạn sửa.</p><textarea class="in" id="prof" rows="7">${esc(p)}</textarea><div class="prow"><button class="btn sm" data-act="saveprofile">Lưu</button><button class="btn ghost sm" data-act="profcancel">Hủy</button></div>`;
+  if (!p) return `<h4>Claude ghi về bạn</h4><p>Chưa có ghi chú nào. Claude tự tìm hiểu qua các nhóm Zalo và những gì đã biết về bạn, để bản tin nói đúng việc của bạn.</p><div class="prow">${askBtn(ASK.profile(), 'Nhờ Claude tìm hiểu về tôi', 'btn sm')}</div>`;
+  const lines = p.split('\n').map(l => l.replace(/^\s*[-•*]\s*/, '').trim()).filter(Boolean);
+  const who = m.by === 'user' ? `Bạn sửa ${m.at ? ago(m.at) : ''}` : `Claude ghi ${m.at ? ago(m.at) : ''}`;
+  return `<h4>Claude ghi về bạn</h4><p>Claude dùng mấy ghi chú này để bản tin nói đúng việc của bạn. ${esc(who.trim())}.</p>
+    <ul class="pnotes">${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>
+    <div class="prow"><button class="btn ghost sm" data-act="profedit">${ic('edit')}Sửa</button>${askBtn(ASK.profile(), 'Nhờ Claude cập nhật', 'tlink')}</div>`;
 }
 function topicModal(t) {
   const layer = $('#layer'); layer.innerHTML = `<div class="modal" id="tm"><div class="box"><h3>${t ? 'Sửa chủ đề' : 'Thêm chủ đề'}</h3>
@@ -568,7 +583,9 @@ document.addEventListener('click', async e => {
   if (a === 'chat') return openChat(id);
   if (a === 'gtoggle') { await post('/api/chat-pref', { id, pref: el.checked ? null : 'mute' }); el.closest('.row').classList.toggle('off', !el.checked); return toast(el.checked ? 'Đã đưa nhóm vào bản tin.' : 'Đã tắt nhóm khỏi bản tin. Vẫn tìm và đọc được.'); }
   if (a === 'sync') { const r = await post('/api/sync', { days: 14 }); return toast(r.message); }
-  if (a === 'saveprofile') { await post('/api/profile', { text: $('#prof').value }); return toast('Đã lưu. Bản tin sau sẽ bám sát công việc của bạn hơn.'); }
+  if (a === 'profedit') { $('#profile').innerHTML = profileView(S.status, true); return $('#prof').focus(); }
+  if (a === 'profcancel') { $('#profile').innerHTML = profileView(S.status); return; }
+  if (a === 'saveprofile') { await post('/api/profile', { text: $('#prof').value }); S.status = await api('/api/status'); $('#profile').innerHTML = profileView(S.status); return toast('Đã lưu. Claude sẽ giữ những gì bạn sửa.'); }
 });
 document.addEventListener('keydown', e => {
   const typing = /INPUT|TEXTAREA/.test(document.activeElement.tagName);
@@ -603,6 +620,7 @@ async function pulseNow() {
   if (editing || S.drawer) return renderChrome();
   if (pu.brief !== was.brief && r === 'brief') return route(true);
   if (pu.fnotes !== was.fnotes && r === 'files') return route(true);
+  if (pu.profile !== was.profile && r === 'topics') return route(true);
   renderChrome();
 }
 setInterval(() => { if (!document.hidden) pulseNow(); }, 6000);

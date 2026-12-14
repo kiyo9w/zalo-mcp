@@ -4,7 +4,7 @@ import { dirname, extname, join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { resolveChat } from "./chats.js";
 import { SELECT_MSG, chatImage, getMessage, getMessages, isImageUrl, kvGet, openDb, personAvatar, searchMessages, setChatPref, type ChatPref, type MessageRow } from "./db.js";
-import { deleteTopic, fileNotes, freshness, getProfile, listBriefs, listTopics, resolveRefs, saveTopic, setProfile, sourceStats, topicMessages, topicStats } from "./workspace.js";
+import { deleteTopic, fileNotes, freshness, getProfile, listBriefs, listTopics, profileMeta, resolveRefs, saveTopic, setProfile, sourceStats, topicMessages, topicStats } from "./workspace.js";
 import { FILES_DIR } from "./paths.js";
 import { startSync, type Runtime } from "./runtime.js";
 
@@ -71,6 +71,7 @@ function status(rt: Runtime) {
     lastSyncAt: kvGet("sync_to") ? Number(kvGet("sync_to")) : null,
     syncState: { running: ss.running, hint: ss.hint, error: ss.lastError, report: ss.lastReport && { newMessages: ss.lastReport.newMessages, conversations: ss.lastReport.conversations } },
     profile: getProfile(),
+    profileMeta: profileMeta(),
     selfAvatar: kvGet("self_avatar"),
   };
 }
@@ -167,7 +168,7 @@ export function startDashboard(rt: Runtime, port: number): Promise<Server> {
         const r = openDb().prepare(
           "SELECT (SELECT COALESCE(MAX(id),0) FROM briefs) AS brief, (SELECT COALESCE(MAX(id),0) FROM messages) AS msg, (SELECT COUNT(*) FROM file_notes) AS fnotes",
         ).get();
-        return json(res, r);
+        return json(res, { ...r, profile: kvGet("profile_at") ?? "" });
       }
 
       if (path === "/api/topics") return json(res, { topics: topicStats() });
@@ -207,7 +208,7 @@ export function startDashboard(rt: Runtime, port: number): Promise<Server> {
         return json(res, { files });
       }
 
-      if (path === "/api/profile" && req.method === "POST") { setProfile(String((await readBody(req)).text ?? "").slice(0, 2000)); return json(res, { ok: true }); }
+      if (path === "/api/profile" && req.method === "POST") { setProfile(String((await readBody(req)).text ?? "").slice(0, 2000), "user"); return json(res, { ok: true }); }
 
       if (path === "/api/sources") return json(res, { sources: sourceStats().map((c) => ({ ...c, img: chatImage(c.id) })) });
       if (path === "/api/chat-pref" && req.method === "POST") {

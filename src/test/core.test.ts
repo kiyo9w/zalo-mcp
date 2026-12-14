@@ -113,3 +113,39 @@ test("only real photo links are stored; a group without its own photo keeps up t
   assert.equal(db.personAvatar("u9"), "https://x.example/ha.jpg");
   assert.equal(db.personName("u9"), "Hà");
 });
+
+test("Claude learns about the person through MCP: reads their groups and own messages, saves notes the page shows", async () => {
+  const { McpServer } = await import("@modelcontextprotocol/sdk/server/mcp.js");
+  const { Client } = await import("@modelcontextprotocol/sdk/client/index.js");
+  const { InMemoryTransport } = await import("@modelcontextprotocol/sdk/inMemory.js");
+  const { registerTools } = await import("../tools.js");
+  const { createRuntime } = await import("../runtime.js");
+  const rt = createRuntime();
+  rt.session = { selfName: "Chú Hùng", selfId: "me", status: () => ({ account: { id: "me", name: "Chú Hùng" }, listener: "connected", connectedSince: null, directoryRefreshed: null }) } as never;
+  rt.dashboardUrl = "http://127.0.0.1:1";
+  db.upsertChat("g7", "group", { name: "Hội Thiết bị Y tế Miền Trung", memberCount: 240 });
+  db.insertMessage({ chatId: "g7", chatType: "group", key: "p1", ts: Date.now() - 3600_000, senderId: "me", isSelf: true, kind: "text", text: "Bên anh đang chào giá máy siêu âm cho bệnh viện Quảng Nam" });
+  const server = new McpServer({ name: "t", version: "0" });
+  registerTools(server, rt);
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  await server.connect(a);
+  const client = new Client({ name: "c", version: "0" });
+  await client.connect(b);
+  const call = async (name: string, args: Record<string, unknown> = {}) =>
+    ((await client.callTool({ name, arguments: args })) as { content: { text: string }[] }).content[0].text;
+
+  assert.match(await call("zalo_status"), /zalo_playbook bat_dau/);
+  const about = await call("zalo_about_me");
+  assert.match(about, /Chú Hùng/);
+  assert.match(about, /Hội Thiết bị Y tế Miền Trung, nhóm 240 người: \d+ tin, họ gửi 1/);
+  assert.match(about, /chào giá máy siêu âm/);
+  assert.match(await call("zalo_playbook", { name: "bat_dau" }), /zalo_open_board/);
+  await call("zalo_save_profile", { notes: ["Kinh doanh thiết bị y tế ở miền Trung (từ các nhóm)", "- Đang chào giá máy siêu âm cho bệnh viện (từ tin bạn gửi)"] });
+  assert.equal(ws.getProfile(), "- Kinh doanh thiết bị y tế ở miền Trung (từ các nhóm)\n- Đang chào giá máy siêu âm cho bệnh viện (từ tin bạn gửi)");
+  assert.equal(ws.profileMeta().by, "claude");
+  assert.match(await call("zalo_about_me"), /Claude viết/);
+  ws.setProfile("- Tôi bán thiết bị y tế, không đầu tư chứng khoán", "user");
+  assert.match(await call("zalo_about_me"), /NGƯỜI DÙNG đã tự sửa/);
+  assert.match(await call("zalo_status"), /không đầu tư chứng khoán/);
+  await client.close();
+});
