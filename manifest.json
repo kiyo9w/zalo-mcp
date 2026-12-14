@@ -1,0 +1,107 @@
+{
+  "manifest_version": "0.3",
+  "name": "zalo-mcp",
+  "display_name": "Zalo cho Claude",
+  "version": "0.3.0",
+  "description": "Claude gom tin từ nhiều nhóm Zalo thành bản tin theo chủ đề, mỗi ý có nguồn bấm kiểm tra được; đọc file nhận được; gửi tin khi bạn đồng ý. Dữ liệu lưu trên máy bạn.",
+  "long_description": "Đăng nhập Zalo cá nhân bằng mã QR. Zalo cho Claude đi kèm một bảng web trên máy bạn (http://127.0.0.1:4848) gồm Bản tin theo chủ đề (mỗi ý kèm nguồn, bấm vào xem tin gốc), Chủ đề, Tài liệu và Nhóm. Bạn nhờ Claude làm bản tin bằng một nút trên bảng hoặc chọn trong menu \"+\" của ứng dụng Claude; kết quả hiện lên bảng. Claude chỉ gửi tin sau khi bạn xem bản xem trước và đồng ý. Dùng thư viện không chính thức zca-js: có thể vi phạm điều khoản Zalo, nên dùng tài khoản phụ.",
+  "author": {
+    "name": "Zalo MCP"
+  },
+  "license": "MIT",
+  "server": {
+    "type": "node",
+    "entry_point": "dist/cli.js",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/dist/cli.js",
+        "serve"
+      ]
+    }
+  },
+  "tools": [
+    {
+      "name": "zalo_login",
+      "description": "Hiện mã QR để đăng nhập Zalo"
+    },
+    {
+      "name": "zalo_status",
+      "description": "Trạng thái kết nối, dữ liệu đã lưu, địa chỉ bảng"
+    },
+    {
+      "name": "zalo_playbook",
+      "description": "Lấy quy trình làm bản tin, hỏi chủ đề, đọc tài liệu"
+    },
+    {
+      "name": "zalo_topics",
+      "description": "Chủ đề đang theo dõi, số tin và tin theo chủ đề"
+    },
+    {
+      "name": "zalo_set_interests",
+      "description": "Lưu bối cảnh của bạn và danh sách chủ đề"
+    },
+    {
+      "name": "zalo_save_brief",
+      "description": "Lưu bản tin (mỗi ý kèm nguồn) lên bảng"
+    },
+    {
+      "name": "zalo_get_brief",
+      "description": "Xem bản tin đã lưu"
+    },
+    {
+      "name": "zalo_save_file_notes",
+      "description": "Ghi chú ngắn cho file lên bảng Tài liệu"
+    },
+    {
+      "name": "zalo_list_chats",
+      "description": "Danh sách nhóm và cuộc trò chuyện"
+    },
+    {
+      "name": "zalo_read_messages",
+      "description": "Đọc tin nhắn của một nhóm"
+    },
+    {
+      "name": "zalo_new_messages",
+      "description": "Tin mới kể từ bản tin trước"
+    },
+    {
+      "name": "zalo_search",
+      "description": "Tìm tin nhắn (không dấu cũng được)"
+    },
+    {
+      "name": "zalo_list_files",
+      "description": "Danh sách file đã nhận"
+    },
+    {
+      "name": "zalo_read_file",
+      "description": "Đọc nội dung PDF, Word, Excel, PowerPoint, ảnh"
+    },
+    {
+      "name": "zalo_send_message",
+      "description": "Gửi tin nhắn (xem trước rồi xác nhận)"
+    },
+    {
+      "name": "zalo_send_file",
+      "description": "Gửi file (xem trước rồi xác nhận)"
+    },
+    {
+      "name": "zalo_sync_from_phone",
+      "description": "Kéo tin cũ từ điện thoại"
+    },
+    {
+      "name": "zalo_set_chat_preference",
+      "description": "Theo dõi hoặc ẩn một nhóm"
+    }
+  ],
+  "compatibility": {
+    "platforms": [
+      "darwin",
+      "win32",
+      "linux"
+    ],
+    "runtimes": {
+      "node": ">=22.13.0"
+    }
+  }
+}

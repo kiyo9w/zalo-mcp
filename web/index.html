@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0068ff">
+<title>Bản tin Zalo</title>
+<style>
+  :root {
+    --bg:#f4f6fa; --card:#fff; --line:#e3e8ef; --line2:#eef1f6;
+    --ink:#101828; --ink2:#475467; --ink3:#98a2b3;
+    --blue:#0068ff; --blue-dk:#0052cc; --blue-soft:#e8f1ff;
+    --red:#d92d20; --green:#12b76a;
+    --chat:#e3e9f0; --sent:#d0f0fe;
+    --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    --r:14px;
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  [hidden] { display:none !important; }
+  html,body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 var(--font); -webkit-font-smoothing:antialiased; }
+  button { font:inherit; color:inherit; cursor:pointer; border:0; background:none; padding:0; }
+  a { color:var(--blue); text-decoration:none; } a:hover { text-decoration:underline; }
+  svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+  input,textarea { font:inherit; color:inherit; }
+  ::-webkit-scrollbar { width:9px; height:9px; } ::-webkit-scrollbar-thumb { background:#cfd6e0; border-radius:8px; border:2px solid transparent; background-clip:padding-box; }
+
+  /* top bar */
+  .top { position:sticky; top:0; z-index:20; background:rgba(255,255,255,.92); backdrop-filter:saturate(1.4) blur(10px); border-bottom:1px solid var(--line); }
+  .top-in { max-width:1100px; margin:0 auto; height:58px; padding:0 20px; display:flex; align-items:center; gap:22px; }
+  .brand { display:flex; align-items:center; gap:10px; font-weight:700; letter-spacing:-.01em; color:var(--ink); white-space:nowrap; } .brand:hover { text-decoration:none; }
+  .logo { width:30px; height:30px; border-radius:9px; background:var(--blue); color:#fff; display:flex; align-items:center; justify-content:center; } .logo svg { width:17px; height:17px; stroke-width:2.2; }
+  .nav { display:flex; gap:2px; height:100%; }
+  .nav a { display:flex; align-items:center; white-space:nowrap; padding:0 14px; color:var(--ink2); font-weight:500; position:relative; } .nav a:hover { color:var(--ink); text-decoration:none; }
+  .nav a.on { color:var(--ink); } .nav a.on::after { content:""; position:absolute; left:14px; right:14px; bottom:-1px; height:2px; background:var(--blue); border-radius:2px; }
+  .cnt { margin-left:6px; font-size:12px; background:var(--red); color:#fff; border-radius:9px; padding:0 6px; line-height:17px; font-weight:600; }
+  .spacer { flex:1; }
+  .sbtn { display:flex; align-items:center; gap:8px; height:36px; padding:0 12px; border-radius:10px; background:var(--bg); color:var(--ink3); min-width:220px; border:1px solid transparent; } .sbtn:hover { border-color:var(--line); }
+  .sbtn kbd { margin-left:auto; font:600 11px var(--font); border:1px solid var(--line); border-radius:5px; padding:0 5px; color:var(--ink3); background:#fff; }
+  .live { display:flex; align-items:center; gap:7px; color:var(--ink2); font-size:13px; white-space:nowrap; } .live i { width:8px; height:8px; border-radius:50%; background:#f79009; } .live.ok i { background:var(--green); box-shadow:0 0 0 3px #12b76a22; }
+  .iconbtn { width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center; color:var(--ink2); } .iconbtn:hover { background:var(--bg); }
+
+  main { max-width:1100px; margin:0 auto; padding:26px 20px 120px; }
+  .ph { display:flex; align-items:flex-end; gap:14px; margin-bottom:18px; flex-wrap:wrap; }
+  .ph h1 { margin:0; font-size:26px; letter-spacing:-.02em; line-height:1.2; } .ph .sub { color:var(--ink2); margin-top:3px; font-size:14px; }
+  .grow { flex:1; min-width:200px; }
+  .btn { display:inline-flex; align-items:center; gap:8px; height:40px; padding:0 16px; border-radius:10px; font-weight:600; background:var(--blue); color:#fff; white-space:nowrap; } .btn:hover { background:var(--blue-dk); text-decoration:none; }
+  .btn.sm { height:32px; padding:0 12px; font-size:13.5px; border-radius:8px; }
+  .btn.alt { background:#fff; color:var(--ink); border:1px solid var(--line); } .btn.alt:hover { background:var(--bg); }
+  .btn.soft { background:var(--blue-soft); color:var(--blue); } .btn.soft:hover { background:#d6e6ff; }
+  .btn.danger { background:#fef3f2; color:var(--red); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:var(--r); }
+  .cols { display:grid; grid-template-columns:minmax(0,1fr) 320px; gap:22px; align-items:start; }
+  .side { position:sticky; top:80px; display:flex; flex-direction:column; gap:16px; }
+  .stack { display:flex; flex-direction:column; gap:16px; }
+  .eyebrow { font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--ink3); }
+  .muted { color:var(--ink2); } .small { font-size:13px; }
+  .only-m { display:none; }
+
+  /* brief */
+  .lead { padding:22px 24px; background:linear-gradient(180deg,#f3f8ff,#fff 70%); border-color:#cfe0ff; }
+  .lead h2 { margin:6px 0 0; font-size:21px; line-height:1.35; letter-spacing:-.015em; font-weight:650; }
+  .fresh { padding:11px 16px; border-radius:12px; background:var(--blue-soft); color:#0a3d91; margin-bottom:16px; }
+  .tcard { padding:20px 22px 14px; }
+  .thead { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .tag { display:inline-flex; align-items:center; height:26px; padding:0 10px; border-radius:13px; font-size:13px; font-weight:650; }
+  .tmeta { color:var(--ink3); font-size:13px; }
+  .tcard h3 { margin:12px 0 4px; font-size:18px; line-height:1.4; font-weight:650; letter-spacing:-.01em; }
+  .pts { list-style:none; margin:8px 0 0; padding:0; }
+  .pt { display:flex; gap:12px; padding:11px 0; border-top:1px solid var(--line2); }
+  .pt:first-child { border-top:0; }
+  .pt .bul { width:6px; height:6px; border-radius:50%; background:var(--ink3); margin-top:10px; flex:none; }
+  .pt .body { flex:1; min-width:0; } .pt .txt { margin:0 0 6px; }
+  .srcs { display:flex; gap:6px; flex-wrap:wrap; }
+  .src { display:inline-flex; align-items:center; gap:6px; max-width:100%; height:24px; padding:0 9px 0 6px; border-radius:12px; background:var(--bg); border:1px solid var(--line); font-size:12.5px; color:var(--ink2); } .src:hover { border-color:#b9c6da; background:#fff; color:var(--ink); text-decoration:none; }
+  .src i { width:12px; height:12px; border-radius:50%; flex:none; } .src span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:190px; min-width:0; } .src em { font-style:normal; color:var(--ink3); white-space:nowrap; flex:none; }
+  .tfoot { display:flex; gap:8px; align-items:center; margin-top:6px; padding-top:12px; border-top:1px solid var(--line2); flex-wrap:wrap; }
+  .link { color:var(--blue); font-weight:600; font-size:14px; display:inline-flex; align-items:center; gap:5px; } .link svg { width:15px; height:15px; }
+  .scard { padding:16px 18px; } .scard h4 { margin:0 0 10px; font-size:15px; }
+  .scard.red { border-color:#fecdca; background:linear-gradient(180deg,#fff7f6,#fff 60%); }
+  .need { display:flex; gap:10px; padding:9px 0; border-top:1px solid var(--line2); } .need:first-of-type { border-top:0; }
+  .need .dot { width:8px; height:8px; border-radius:50%; background:var(--red); margin-top:8px; flex:none; }
+  .ok { display:flex; gap:8px; align-items:center; color:#067647; }
+  .frow { display:flex; gap:11px; padding:12px 0; border-top:1px solid var(--line2); align-items:flex-start; } .frow:first-of-type { border-top:0; }
+  .fi { width:38px; height:38px; border-radius:9px; color:#fff; font-size:10.5px; font-weight:700; display:flex; align-items:center; justify-content:center; text-transform:uppercase; flex:none; }
+  .frow .ft { flex:1; min-width:0; } .fn { font-weight:600; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; word-break:break-word; } .fnote { color:var(--ink2); font-size:13.5px; margin-top:2px; }
+  .hero { padding:34px 30px; text-align:center; } .hero h2 { margin:0 0 8px; font-size:22px; letter-spacing:-.015em; } .hero p { margin:0 auto 20px; color:var(--ink2); max-width:520px; }
+  .steps { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:22px; text-align:left; } .steps div { background:var(--bg); border-radius:12px; padding:12px 14px; font-size:14px; color:var(--ink2); } .steps b { display:block; color:var(--ink); margin-bottom:2px; }
+  textarea.in, input.in { width:100%; border:1px solid var(--line); border-radius:10px; padding:10px 12px; background:#fff; outline:none; } textarea.in:focus, input.in:focus { border-color:var(--blue); box-shadow:0 0 0 3px #0068ff22; }
+  textarea.in { resize:vertical; min-height:74px; }
+
+  /* topics */
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:14px; }
+  .tile { padding:16px 18px; display:flex; flex-direction:column; gap:8px; color:var(--ink); position:relative; } .tile:hover { border-color:#b9c6da; text-decoration:none; }
+  .tile .kw { color:var(--ink3); font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tile .nums { color:var(--ink2); font-size:13.5px; } .tile .nums b { color:var(--ink); font-size:20px; margin-right:3px; }
+  .tile .edit { position:absolute; top:10px; right:10px; opacity:0; } .tile:hover .edit { opacity:1; } @media (hover:none) { .tile .edit { opacity:1; } }
+  .addtile { border:1.5px dashed #c8d2e0; background:transparent; align-items:center; justify-content:center; color:var(--ink2); min-height:120px; font-weight:600; } .addtile:hover { background:#fff; color:var(--blue); border-color:var(--blue); }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
+  .chip { height:32px; padding:0 13px; border-radius:16px; background:#fff; border:1px solid var(--line); color:var(--ink2); font-size:13.5px; display:inline-flex; align-items:center; gap:6px; white-space:nowrap; } .chip:hover { border-color:#b9c6da; } .chip.on { background:var(--ink); color:#fff; border-color:var(--ink); } .chip small { opacity:.65; }
+  .day { display:table; margin:20px auto 10px; font-size:12.5px; color:var(--ink2); background:#e8ecf3; padding:2px 12px; border-radius:11px; font-weight:600; }
+  .msg { display:flex; gap:12px; padding:13px 16px; cursor:pointer; border-top:1px solid var(--line2); } .msg:first-child { border-top:0; } .msg:hover { background:#fafbfd; }
+  .av { border-radius:50%; flex:none; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:650; user-select:none; }
+  .msg .mb { flex:1; min-width:0; } .msg .mh { font-size:13px; color:var(--ink2); display:flex; gap:6px; flex-wrap:wrap; } .msg .mh b { color:var(--ink); font-weight:600; }
+  .msg .mt { margin-top:2px; white-space:pre-wrap; word-break:break-word; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:6; -webkit-box-orient:vertical; overflow:hidden; }
+  mark { background:#fff1b8; color:inherit; border-radius:3px; padding:0 1px; }
+  .fchip { display:inline-flex; align-items:center; gap:9px; margin-top:6px; padding:6px 10px 6px 6px; border:1px solid var(--line); border-radius:10px; background:#fff; max-width:100%; } .fchip .fi { width:30px; height:30px; font-size:9px; border-radius:7px; } .fchip span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; font-size:14px; }
+
+  /* files, groups */
+  .list { overflow:hidden; } .list .frow { padding:13px 16px; align-items:center; } .list .frow:hover { background:#fafbfd; }
+  .glist .row { display:flex; align-items:center; gap:12px; padding:11px 16px; border-top:1px solid var(--line2); } .glist .row:first-child { border-top:0; } .glist .row:hover { background:#fafbfd; }
+  .glist .nm { flex:1; min-width:0; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:pointer; }
+  .glist .n { color:var(--ink2); font-size:13.5px; min-width:84px; text-align:right; font-variant-numeric:tabular-nums; } .glist .n.dim { color:var(--ink3); }
+  .glist .row.off .nm, .glist .row.off .av { opacity:.45; }
+  .sw { position:relative; width:42px; height:24px; flex:none; } .sw input { position:absolute; inset:0; opacity:0; cursor:pointer; margin:0; width:100%; height:100%; z-index:1; }
+  .sw i { position:absolute; inset:0; border-radius:12px; background:#d0d5dd; transition:background .15s; } .sw i::after { content:""; position:absolute; top:2px; left:2px; width:20px; height:20px; border-radius:50%; background:#fff; box-shadow:0 1px 2px #1018284d; transition:transform .15s; }
+  .sw input:checked + i { background:var(--blue); } .sw input:checked + i::after { transform:translateX(18px); }
+
+  /* drawer, popovers */
+  .scrim { position:fixed; inset:0; background:rgba(16,24,40,.35); z-index:40; opacity:0; pointer-events:none; transition:opacity .15s; } .scrim.open { opacity:1; pointer-events:auto; }
+  .drawer { position:fixed; top:0; right:0; bottom:0; width:min(480px,100%); background:var(--chat); z-index:41; transform:translateX(100%); transition:transform .18s ease; display:flex; flex-direction:column; box-shadow:-12px 0 40px #10182833; } .drawer.open { transform:none; }
+  .dh { background:#fff; border-bottom:1px solid var(--line); padding:12px 14px; display:flex; align-items:center; gap:12px; } .dh .t { flex:1; min-width:0; } .dh .t b { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .dh .t span { color:var(--ink2); font-size:13px; }
+  .db { flex:1; overflow-y:auto; padding:10px 12px 16px; }
+  .brow { display:flex; gap:7px; margin-top:3px; align-items:flex-end; } .brow.first { margin-top:10px; } .brow.self { justify-content:flex-end; } .brow .gut { width:30px; flex:none; }
+  .bcol { max-width:84%; display:flex; flex-direction:column; align-items:flex-start; min-width:0; } .brow.self .bcol { align-items:flex-end; }
+  .who { font-size:12.5px; font-weight:600; margin:0 0 2px 4px; }
+  .bub { background:#fff; border:1.3px solid #7fb0ec; border-radius:13px; padding:7px 11px 6px; word-break:break-word; overflow-wrap:anywhere; min-width:0; max-width:100%; } .brow.self .bub { background:var(--sent); border:1px solid #b9d0db; }
+  .bub.hit { box-shadow:0 0 0 3px #f79009; } .bub .txt { white-space:pre-wrap; } .bub .tm { display:block; font-size:11.5px; color:var(--ink2); margin-top:2px; }
+  .bub img.photo { display:block; max-width:min(260px,100%); max-height:300px; border-radius:8px; cursor:zoom-in; }
+  .bub .fchip { margin:0; border:0; padding:0; background:none; } .bub a.lk { color:var(--blue); word-break:break-all; }
+  .df { background:#fff; border-top:1px solid var(--line); padding:10px 12px calc(10px + env(safe-area-inset-bottom)); display:flex; gap:8px; }
+  .moreb { display:block; margin:8px auto; background:#fff; border:1px solid var(--line); border-radius:14px; padding:3px 14px; font-size:13px; color:var(--blue); }
+  .pop { position:fixed; z-index:60; background:#fff; border:1px solid var(--line); border-radius:12px; box-shadow:0 12px 32px #1018282e; padding:6px; min-width:240px; }
+  .pop button { display:flex; width:100%; align-items:center; gap:10px; padding:9px 12px; border-radius:8px; text-align:left; } .pop button:hover { background:var(--bg); } .pop button.on { color:var(--blue); font-weight:600; }
+  .pop .hd { padding:6px 12px 4px; font-size:12px; color:var(--ink3); font-weight:650; text-transform:uppercase; letter-spacing:.05em; }
+  .modal { position:fixed; inset:0; z-index:70; display:flex; align-items:center; justify-content:center; background:rgba(16,24,40,.45); padding:16px; } .modal .box { background:#fff; border-radius:16px; width:min(520px,100%); max-height:86vh; overflow:auto; padding:22px; } .modal h3 { margin:0 0 14px; font-size:18px; } .modal label { display:block; font-weight:600; font-size:13.5px; margin:12px 0 5px; } .modal .row { display:flex; gap:8px; margin-top:18px; justify-content:flex-end; }
+  .sres { position:fixed; z-index:50; top:60px; left:50%; transform:translateX(-50%); width:min(640px,calc(100% - 24px)); background:#fff; border:1px solid var(--line); border-radius:14px; box-shadow:0 20px 50px #10182838; overflow:hidden; }
+  .sres input { width:100%; border:0; border-bottom:1px solid var(--line); padding:15px 18px; font-size:16px; outline:none; }
+  .sres .rs { max-height:min(60vh,460px); overflow-y:auto; } .sres .msg { padding:11px 18px; } .sres .empty { padding:22px; text-align:center; color:var(--ink2); }
+  .toast { position:fixed; z-index:80; left:50%; bottom:26px; transform:translateX(-50%); background:rgba(16,24,40,.94); color:#fff; padding:10px 16px; border-radius:10px; font-size:14px; max-width:92vw; }
+  .lightbox { position:fixed; inset:0; background:rgba(0,0,0,.85); display:flex; align-items:center; justify-content:center; z-index:90; cursor:zoom-out; } .lightbox img { max-width:94vw; max-height:94vh; border-radius:6px; }
+  .tabbar { display:none; }
+  .empty { padding:40px 20px; text-align:center; color:var(--ink2); }
+
+  @media (max-width: 1120px) { .sbtn { min-width:0; } .sbtn span, .sbtn kbd { display:none; } }
+  @media (max-width: 980px) { .cols { grid-template-columns:minmax(0,1fr); } .side { position:static; } .only-m { display:block; } .only-d { display:none; } }
+  @media (max-width: 820px) {
+    .nav { display:none; } .top-in { gap:12px; padding:0 14px; } .live span { display:none; }
+    .tabbar { display:flex; position:fixed; z-index:25; left:0; right:0; bottom:0; background:#fff; border-top:1px solid var(--line); padding-bottom:env(safe-area-inset-bottom); }
+    .tabbar a { flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 0 7px; font-size:11px; color:var(--ink3); font-weight:550; position:relative; } .tabbar a.on { color:var(--blue); } .tabbar a:hover { text-decoration:none; } .tabbar svg { width:22px; height:22px; }
+    .tabbar .cnt { position:absolute; top:4px; left:calc(50% + 6px); font-size:10px; padding:0 5px; line-height:15px; margin:0; }
+    main { padding:18px 14px 110px; } .ph h1 { font-size:23px; } .lead h2 { font-size:19px; } .tcard { padding:16px 16px 12px; } .steps { grid-template-columns:1fr; }
+    .toast { bottom:80px; } .glist .n.hide-m { display:none; }
+  }
+</style>
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <a class="brand" href="#/"><span class="logo"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.3A8 8 0 1 1 21 12z"/></svg></span>Bản tin Zalo</a>
+  <nav class="nav" id="nav"></nav>
+  <div class="spacer"></div>
+  <button class="sbtn" id="sbtn" title="Tìm trong mọi nhóm"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Tìm trong mọi nhóm</span><kbd>/</kbd></button>
+  <div class="live" id="live"></div>
+  <button class="iconbtn" id="gear" title="Mở Claude bằng…"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+</div></header>
+<main id="view"></main>
+<nav class="tabbar" id="tabbar"></nav>
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-hidden="true"></aside>
+<div id="layer"></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+// ============================ helpers ============================
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const foldRaw = s => String(s || '').normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+const fold = s => foldRaw(s).trim();
+const pad = n => String(n).padStart(2, '0');
+const hm = ts => { const d = new Date(ts); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
+const DOW = ['Chủ nhật','Thứ hai','Thứ ba','Thứ tư','Thứ năm','Thứ sáu','Thứ bảy'];
+function dayLabel(ts) {
+  const now = Date.now(), d = new Date(ts);
+  if (sameDay(ts, now)) return 'Hôm nay'; if (sameDay(ts, now - 864e5)) return 'Hôm qua';
+  return `${DOW[d.getDay()]}, ${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
+}
+const pillTime = ts => `${hm(ts)} ${dayLabel(ts)}`;
+function short(ts) { const d = new Date(ts); return sameDay(ts, Date.now()) ? hm(ts) : `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`; }
+const stamp = ts => sameDay(ts, Date.now()) ? hm(ts) : `${short(ts)} ${hm(ts)}`;
+function ago(ts) { const m = Math.round((Date.now() - ts) / 60000); if (m < 1) return 'vừa xong'; if (m < 60) return `${m} phút trước`; const h = Math.round(m / 60); return h < 24 ? `${h} giờ trước` : `${Math.round(h / 24)} ngày trước`; }
+const fmtN = n => Number(n || 0).toLocaleString('vi');
+function size(n) { if (!n) return ''; if (n < 1024) return n + ' B'; if (n < 1048576) return Math.round(n / 1024) + ' KB'; return (n / 1048576).toFixed(n > 1e7 ? 0 : 1) + ' MB'; }
+const extOf = n => (String(n || '').split('.').pop() || '').toLowerCase().slice(0, 4);
+const EXTCOL = { pdf:'#e5322d', doc:'#2b6cf3', docx:'#2b6cf3', xls:'#1f9d55', xlsx:'#1f9d55', csv:'#1f9d55', ppt:'#e8742a', pptx:'#e8742a', zip:'#d99a00', rar:'#d99a00' };
+const fileIcon = (name, cls = 'fi') => { const e = extOf(name); return `<div class="${cls}" style="background:${EXTCOL[e] || '#7589a3'}">${esc(e || 'file')}</div>`; };
+const kindOfFile = n => { const e = extOf(n); return e === 'pdf' ? 'pdf' : ['doc','docx'].includes(e) ? 'word' : ['xls','xlsx','csv'].includes(e) ? 'excel' : ['ppt','pptx'].includes(e) ? 'slide' : 'other'; };
+const PAL = ['#f28b82','#f6ad55','#e0b100','#4cc38a','#35b8b0','#4aa3e8','#7b8cf0','#a98af0','#ee7fb0'];
+function hash(s) { let h = 0; for (const c of String(s)) h = (h * 31 + c.codePointAt(0)) >>> 0; return h; }
+const initials = n => { const w = String(n || '?').replace(/[^\p{L}\p{N}\s]/gu, ' ').trim().split(/\s+/).filter(Boolean); return ((w[0]?.[0] || '?') + (w.length > 1 ? w[1][0] : '')).toUpperCase(); };
+const avatar = (name, id, px = 36) => `<div class="av" style="width:${px}px;height:${px}px;background:${PAL[hash(id || name) % PAL.length]};font-size:${Math.round(px * .38)}px">${esc(initials(name))}</div>`;
+const TCOL = [['#6941c6','#f4f3ff'],['#0e7490','#ecfeff'],['#175cd3','#eff8ff'],['#b54708','#fffaeb'],['#c11574','#fdf2fa'],['#067647','#ecfdf3'],['#b42318','#fef3f2']];
+const tcol = (name, idx) => TCOL[(idx >= 0 ? idx : hash(name)) % TCOL.length];
+const linkify = t => t.replace(/(https?:\/\/[^\s<]+)/g, u => `<a class="lk" href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
+function highlight(text, kws) {
+  if (!kws?.length) return esc(text);
+  let folded = '', map = [];
+  for (let i = 0; i < text.length; i++) for (const ch of foldRaw(text[i])) { folded += ch; map.push(i); }
+  const terms = [...new Set(kws.map(fold).filter(Boolean))].sort((a, b) => b.length - a.length);
+  const rs = [];
+  for (const t of terms) { let i = 0; while ((i = folded.indexOf(t, i)) >= 0) { const b = folded[i - 1], a = folded[i + t.length]; if (!(b && /[a-z0-9]/.test(b)) && !(a && /[a-z0-9]/.test(a))) rs.push([map[i], map[i + t.length - 1] + 1]); i += t.length; } }
+  rs.sort((x, y) => x[0] - y[0]);
+  const m = []; for (const r of rs) { const l = m[m.length - 1]; if (l && r[0] <= l[1]) l[1] = Math.max(l[1], r[1]); else m.push([...r]); }
+  let out = '', p = 0; for (const [a, b] of m) { out += esc(text.slice(p, a)) + '<mark>' + esc(text.slice(a, b)) + '</mark>'; p = b; }
+  return out + esc(text.slice(p));
+}
+const I = {
+  brief:'<path d="M4 5h16M4 10h16M4 15h10M4 20h7"/>', topic:'<path d="M4 9h16M4 15h16M10 3L8 21M16 3l-2 18"/>', file:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>',
+  src:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 5.5a3 3 0 0 1 0 5.6M18 14.4c1.8.7 3 2.5 3 5.6"/>',
+  spark:'<path d="M12 3l1.9 5.4L19.5 10l-5.6 1.7L12 17.5l-1.9-5.8L4.5 10l5.6-1.6z"/>', open:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+  x:'<path d="M6 6l12 12M18 6L6 18"/>', back:'<path d="M15 5l-7 7 7 7"/>', edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>', plus:'<path d="M12 5v14M5 12h14"/>', arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>', check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>', sync:'<path d="M20 11a8 8 0 0 0-14-4L4 9"/><path d="M4 4v5h5"/><path d="M4 13a8 8 0 0 0 14 4l2-2"/><path d="M20 20v-5h-5"/>',
+};
+const ic = n => `<svg viewBox="0 0 24 24">${I[n]}</svg>`;
+
+// ============================ state ============================
+const S = { status: null, bp: null, topics: [], route: ['brief'], pulse: null, ask: localStorage.getItem('ask') || 'app', drawer: null, reg: [] };
+const api = async p => (await fetch(p)).json();
+const post = (p, b) => fetch(p, { method: 'POST', headers: { 'x-zalo-mcp': '1', 'content-type': 'application/json' }, body: JSON.stringify(b || {}) }).then(r => r.json());
+const reg = o => (S.reg.push(o), S.reg.length - 1);
+let toastTimer;
+function toast(msg) { const el = $('#toast'); el.textContent = msg; el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => el.hidden = true, 5000); }
+
+// ============================ asking Claude ============================
+// A button builds a short prompt and opens Claude with it. The prompt only names what to look at; Claude reads the detail
+// through the zalo_* tools, so a deep link never has to carry data.
+const ASK = {
+  brief: () => 'Làm bản tin Zalo mới nhất cho tôi. Gọi zalo_playbook với name=ban_tin và làm theo từng bước.',
+  topic: t => `Về chủ đề "${t}" trong các nhóm Zalo của tôi: các nhóm đang nói gì, đồng thuận hay mâu thuẫn, đáng tin đến đâu, và hệ quả cho công việc của tôi? (zalo_playbook chu_de)`,
+  msg: m => `Về tin Zalo #${m.id} trong "${m.chat}": "${(m.text || m.fileName || '').replace(/\s+/g, ' ').slice(0, 160)}". Đọc tin này và các tin xung quanh (zalo_read_messages), giải thích, đánh giá độ tin cậy và hệ quả cho tôi.`,
+  file: f => `Đọc file Zalo #${f.id} "${f.fileName}" (zalo_read_file): ý chính, số liệu, độ tin cậy và hệ quả cho công việc của tôi. Ghi chú lại bằng zalo_save_file_notes.`,
+  files: () => 'Đọc các tài liệu Zalo mới chưa có ghi chú và ghi chú lại. (zalo_playbook tai_lieu)',
+  search: q => `Tìm trong Zalo của tôi về "${q}" (zalo_search), tổng hợp các nhóm đang nói gì và kèm nguồn #id.`,
+};
+async function ask(prompt) {
+  try { await navigator.clipboard.writeText(prompt); } catch {}
+  const url = S.ask === 'code' ? `claude://code/new?q=${encodeURIComponent(prompt)}` : `claude://claude.ai/new?q=${encodeURIComponent(prompt)}`;
+  toast('Đang mở Claude. Bấm Enter để gửi. Nếu chưa thấy câu hỏi, dán vào (Ctrl+V hoặc ⌘V): đã chép sẵn.');
+  window.openExternal(url);
+}
+window.openExternal = u => { location.href = u; };
+const askBtn = (prompt, label, cls = 'btn') => `<button class="${cls}" data-act="ask" data-k="${reg(prompt)}">${ic('spark')}${esc(label)}</button>`;
+
+// ============================ shared pieces ============================
+function srcChip(r, again) {
+  if (!r) return '';
+  const when = `${short(r.ts)}${sameDay(r.ts, Date.now()) ? '' : ' ' + hm(r.ts)}`;
+  return `<button class="src" data-act="src" data-id="${r.id}" title="${esc((r.chat || '') + ' · ' + (r.who || '') + ': ' + r.snippet)}"><i style="background:${PAL[hash(r.chatId) % PAL.length]}"></i><span>${esc(again ? (r.who || 'Tin') : (r.chat || 'Nhóm'))}</span><em>${esc(when)}</em></button>`;
+}
+// A second source from the same group drops the group name: the dot colour already says which group it is.
+const chips = (refs, map) => {
+  if (!refs?.length) return '';
+  const seen = new Set();
+  return `<div class="srcs">${refs.map(id => { const r = map[id]; if (!r) return ''; const again = seen.has(r.chatId); seen.add(r.chatId); return srcChip(r, again); }).join('')}</div>`;
+};
+function openMenu(anchor, title, items) {
+  closeMenu(); const r = anchor.getBoundingClientRect();
+  const el = document.createElement('div'); el.className = 'pop'; el.id = 'pop';
+  el.innerHTML = (title ? `<div class="hd">${esc(title)}</div>` : '') + items.map((it, i) => `<button data-i="${i}" class="${it.on ? 'on' : ''}">${esc(it.label)}</button>`).join('');
+  document.body.append(el);
+  const w = el.offsetWidth, h = el.offsetHeight;
+  el.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.right - w)) + 'px';
+  el.style.top = (r.bottom + h + 12 > innerHeight ? Math.max(8, r.top - h - 6) : r.bottom + 6) + 'px';
+  el.onclick = e => { const b = e.target.closest('button'); if (b) { closeMenu(); items[b.dataset.i].run(); } };
+}
+const closeMenu = () => $('#pop')?.remove();
+
+// ============================ chrome ============================
+const NAV = [['#/', 'brief', 'Bản tin', 'brief'], ['#/topics', 'topics', 'Chủ đề', 'topic'], ['#/files', 'files', 'Tài liệu', 'file'], ['#/groups', 'groups', 'Nhóm', 'src']];
+function renderChrome() {
+  const cur = S.route[0] === 'topic' ? 'topics' : S.route[0];
+  const f = S.bp?.fresh?.msgs || 0, badge = f ? `<span class="cnt">${f > 99 ? '99+' : f}</span>` : '';
+  $('#nav').innerHTML = NAV.map(([h, k, l]) => `<a href="${h}" class="${cur === k ? 'on' : ''}">${l}${k === 'brief' ? badge : ''}</a>`).join('');
+  $('#tabbar').innerHTML = NAV.map(([h, k, l, i]) => `<a href="${h}" class="${cur === k ? 'on' : ''}">${ic(i)}${l}${k === 'brief' ? badge : ''}</a>`).join('');
+  const st = S.status, ok = st && st.account && (st.listener || st.mode === 'reader');
+  $('#live').className = 'live' + (ok ? ' ok' : '');
+  $('#live').innerHTML = `<i></i><span>${!st ? '' : !st.account ? 'Chưa đăng nhập Zalo' : ok ? 'Đang nghe tin' : 'Đang nối lại…'}</span>`;
+}
+
+// ============================ page: brief ============================
+function topicCard(t, map, idx) {
+  const [fg, bg] = tcol(t.name, idx), st = t.stat;
+  return `<article class="card tcard"><div class="thead"><span class="tag" style="color:${fg};background:${bg}">${esc(t.name)}</span>${st ? `<span class="tmeta">${fmtN(st.msgs7d)} tin · ${st.chats7d} nhóm trong 7 ngày</span>` : ''}</div>
+    <h3>${esc(t.headline)}</h3>
+    <ul class="pts">${t.points.map(p => `<li class="pt"><span class="bul"></span><div class="body"><p class="txt">${esc(p.text)}</p>${chips(p.refs, map)}</div></li>`).join('')}</ul>
+    <div class="tfoot">${st ? `<a class="link" href="#/topic/${st.id}">Xem ${fmtN(st.msgs7d)} tin gốc ${ic('arrow')}</a>` : ''}<span class="grow" style="min-width:0"></span>${askBtn(ASK.topic(t.name), 'Hỏi Claude sâu hơn', 'btn sm soft')}</div></article>`;
+}
+async function pageBrief() {
+  const bp = S.bp = await api('/api/brief'), st = S.status, b = bp.brief;
+  if (!b) {
+    $('#view').innerHTML = `<div class="ph"><div class="grow"><h1>Bản tin</h1><div class="sub">Claude đọc tin từ mọi nhóm và gom lại ở đây.</div></div></div>
+      <section class="card hero"><h2>Chưa có bản tin nào</h2>
+        <p>Claude sẽ đọc ${fmtN(st.coverage.n)} tin từ ${fmtN(st.coverage.chats)} cuộc trò chuyện, gom theo chủ đề và ghi rõ nguồn từng ý để bạn bấm kiểm tra.</p>
+        ${askBtn(ASK.brief(), 'Nhờ Claude làm bản tin đầu tiên')}
+        <div class="steps"><div><b>1. Bấm nút</b>Claude mở sẵn câu hỏi.</div><div><b>2. Bấm Enter</b>Claude đọc tin và viết bản tin.</div><div><b>3. Quay lại đây</b>Bản tin tự hiện, mỗi ý có nguồn.</div></div></section>`;
+    return;
+  }
+  const f = bp.fresh, map = bp.refs;
+  const needsBody = b.needsYou.length
+    ? b.needsYou.map(n => `<div class="need"><span class="dot"></span><div style="flex:1;min-width:0"><div>${esc(n.text)}</div>${chips(n.refs, map)}</div></div>`).join('')
+    : `<div class="ok">${ic('check')}Không có việc nào cần bạn quyết lúc này.</div>`;
+  const needsCard = cls => `<section class="card scard red ${cls}"><h4>Cần bạn</h4>${needsBody}</section>`;
+  const files = b.files.length
+    ? b.files.map(x => `<div class="frow">${fileIcon(x.fileName)}<div class="ft"><div class="fn">${esc(x.fileName)}</div><div class="fnote">${esc(x.note)}</div><div class="srcs" style="margin-top:6px"><a class="src" href="/file/${x.id}" target="_blank" rel="noopener"><span>Mở file</span></a></div></div></div>`).join('')
+    : '<div class="small muted">Chưa có file nào được Claude đọc.</div>';
+  $('#view').innerHTML = `<div class="ph"><div class="grow"><h1>Bản tin</h1><div class="sub">Cập nhật ${esc(ago(b.at))} · gom từ ${fmtN(st.coverage.n)} tin của ${fmtN(st.coverage.chats)} cuộc trò chuyện</div></div>${askBtn(ASK.brief(), 'Cập nhật bản tin')}</div>
+    ${f.msgs ? `<div class="fresh"><b>${fmtN(f.msgs)} tin mới</b>${f.files ? ` (${f.files} file)` : ''} từ ${f.chats} cuộc trò chuyện kể từ bản tin này.</div>` : ''}
+    <div class="cols"><div class="stack"><section class="card lead"><div class="eyebrow">Điều quan trọng nhất</div><h2>${esc(b.headline)}</h2></section>${needsCard('only-m')}${b.topics.map(t => topicCard(t, map, bp.stats.findIndex(s => s.name === t.name))).join('')}</div>
+    <div class="side">${needsCard('only-d')}<section class="card scard"><h4>Tài liệu đáng đọc</h4>${files}</section></div></div>`;
+}
+
+// ============================ page: topics ============================
+async function pageTopics() {
+  const { topics } = await api('/api/topics'); S.topics = topics;
+  const profile = (await api('/api/status')).profile || '';
+  $('#view').innerHTML = `<div class="ph"><div class="grow"><h1>Chủ đề</h1><div class="sub">Tin từ mọi nhóm được gom theo từ khóa, không cần chờ Claude. Gõ có dấu hay không đều khớp.</div></div></div>
+    <section class="card scard" style="margin-bottom:16px"><h4>Bạn làm ngành gì, đang cần quyết định gì?</h4><textarea class="in" id="prof" placeholder="Một hai câu thôi. Ví dụ: Tôi điều hành công ty phân phối thiết bị y tế; đang cân nhắc mở rộng ra miền Trung. Claude dùng nó để nói đúng chuyện của bạn.">${esc(profile)}</textarea><div style="margin-top:8px"><button class="btn sm" data-act="saveprofile">Lưu</button></div></section>
+    <div class="grid">${topics.map((t, i) => { const [fg, bg] = tcol(t.name, i); return `<a class="card tile" href="#/topic/${t.id}"><span class="tag" style="color:${fg};background:${bg};align-self:flex-start">${esc(t.name)}</span>
+      <div class="kw">${esc(t.keywords.slice(0, 5).join(' · '))}${t.keywords.length > 5 ? ` +${t.keywords.length - 5}` : ''}</div>
+      <div class="nums"><b>${fmtN(t.msgs7d)}</b>tin trong 7 ngày · ${t.chats7d} nhóm</div>
+      <button class="iconbtn edit" data-act="edittopic" data-id="${t.id}" title="Sửa chủ đề">${ic('edit')}</button></a>`; }).join('')}
+      <button class="card tile addtile" data-act="edittopic" data-id="">${ic('plus')}Thêm chủ đề</button></div>`;
+}
+function topicModal(t) {
+  const layer = $('#layer'); layer.innerHTML = `<div class="modal" id="tm"><div class="box"><h3>${t ? 'Sửa chủ đề' : 'Thêm chủ đề'}</h3>
+    <label>Tên</label><input class="in" id="tn" value="${esc(t?.name || '')}" placeholder="Ví dụ: Lãi suất & tiền tệ">
+    <label>Từ khóa <span class="muted" style="font-weight:400">(cách nhau bằng dấu phẩy hoặc xuống dòng)</span></label>
+    <textarea class="in" id="tk" rows="5" placeholder="lãi suất, tỷ giá, ngân hàng nhà nước">${esc((t?.keywords || []).join(', '))}</textarea>
+    <p class="small muted" style="margin:8px 0 0">Khớp cả từ hoặc cụm từ nguyên vẹn, không phân biệt dấu. Tránh từ quá chung như "mỹ" vì sẽ lẫn cả "mỹ phẩm".</p>
+    <div class="row">${t ? '<button class="btn danger" id="td" style="margin-right:auto">Xóa</button>' : ''}<button class="btn alt" id="tc">Hủy</button><button class="btn" id="ts">Lưu</button></div></div></div>`;
+  $('#tc').onclick = () => layer.innerHTML = '';
+  $('#tm').onclick = e => { if (e.target.id === 'tm') layer.innerHTML = ''; };
+  $('#ts').onclick = async () => { const r = await post('/api/topic', { id: t?.id, name: $('#tn').value, keywords: $('#tk').value }); if (r.error) return toast(r.error); layer.innerHTML = ''; S.topics = []; route(); };
+  if (t) $('#td').onclick = async () => { await post('/api/topic', { id: t.id, remove: true }); layer.innerHTML = ''; S.topics = []; location.hash = '#/topics'; };
+}
+
+// ============================ page: one topic ============================
+const TS = { id: 0, chat: '', msgs: [], more: false, data: null };
+async function pageTopic(id, chat = '') {
+  const d = await api(`/api/topic?id=${id}&limit=60${chat ? '&chat=' + encodeURIComponent(chat) : ''}`);
+  if (d.error) { location.hash = '#/topics'; return; }
+  Object.assign(TS, { id, chat, msgs: d.messages, more: d.more, data: d });
+  drawTopic();
+}
+function drawTopic() {
+  const d = TS.data, t = d.topic;
+  let day = '', h = '';
+  for (const m of TS.msgs) { const dl = dayLabel(m.ts); if (dl !== day) { h += `<div class="day">${esc(dl)}</div>`; day = dl; } h += msgCard(m, t.keywords); }
+  $('#view').innerHTML = `<div class="ph"><a class="iconbtn" href="#/topics" title="Tất cả chủ đề">${ic('back')}</a><div class="grow"><h1>${esc(t.name)}</h1><div class="sub">${fmtN(t.stat?.msgs7d || 0)} tin trong 7 ngày · ${t.stat?.chats7d || 0} nhóm · từ khóa: ${esc(t.keywords.join(', '))}</div></div>
+      <button class="btn alt" data-act="edittopic" data-id="${t.id}">${ic('edit')}Sửa</button>${askBtn(ASK.topic(t.name), 'Hỏi Claude về chủ đề này')}</div>
+    <div class="chips"><button class="chip ${!TS.chat ? 'on' : ''}" data-act="tchat" data-id="">Tất cả nhóm</button>${d.chats.map(c => `<button class="chip ${TS.chat === c.id ? 'on' : ''}" data-act="tchat" data-id="${esc(c.id)}">${esc((c.name || '').slice(0, 28))} <small>${c.n}</small></button>`).join('')}</div>
+    <section class="card" style="overflow:hidden">${h || '<div class="empty">Không có tin nào khớp chủ đề này.</div>'}${TS.more ? '<div style="padding:12px;text-align:center"><button class="btn alt sm" data-act="tmore">Xem tin cũ hơn</button></div>' : ''}</section>`;
+}
+function msgCard(m, kws) {
+  let body;
+  if (m.kind === 'file') body = `<div class="fchip">${fileIcon(m.fileName)}<span>${esc(m.fileName)}</span></div>`;
+  else if (m.kind === 'image') body = '<div class="muted">🖼 Hình ảnh</div>';
+  else body = `<div class="mt">${highlight(m.text, kws)}</div>`;
+  return `<div class="msg" data-act="src" data-id="${m.id}">${avatar(m.chat, m.chatId, 36)}<div class="mb"><div class="mh"><b>${esc(m.chat)}</b><span>${esc(m.who)}</span><span>${esc(stamp(m.ts))}</span></div>${body}</div></div>`;
+}
+
+// ============================ page: files ============================
+const FS = { files: [], f: 'all' };
+async function pageFiles() { FS.files = (await api('/api/files?days=90')).files.filter(f => !f.muted); drawFiles(); }
+function drawFiles() {
+  const all = FS.files;
+  const unread = all.filter(f => !f.note && ['pdf','word','excel','slide'].includes(kindOfFile(f.fileName))).length;
+  const rows = all.filter(f => FS.f === 'all' ? true : FS.f === 'new' ? !f.note : kindOfFile(f.fileName) === FS.f);
+  let day = '', h = '';
+  for (const f of rows) {
+    const dl = dayLabel(f.ts); if (dl !== day) { h += `<div class="day">${esc(dl)}</div>`; day = dl; }
+    h += `<div class="frow">${fileIcon(f.fileName)}<div class="ft"><div class="fn">${esc(f.fileName)}</div>
+      <div class="small muted">${esc(f.chat)} · ${esc(f.who)} · ${hm(f.ts)}${f.size ? ' · ' + size(f.size) : ''}</div>
+      ${f.note ? `<div class="fnote">${esc(f.note)}</div>` : '<div class="small" style="color:var(--ink3)">Claude chưa đọc file này</div>'}</div>
+      <a class="btn alt sm" href="/file/${f.id}" target="_blank" rel="noopener">${ic('open')}Mở</a><button class="btn soft sm" data-act="askfile" data-k="${reg(f)}">${ic('spark')}Hỏi</button></div>`;
+  }
+  const F = [['all', 'Tất cả'], ['new', 'Chưa đọc'], ['pdf', 'PDF'], ['word', 'Word'], ['excel', 'Excel'], ['slide', 'Slide']];
+  $('#view').innerHTML = `<div class="ph"><div class="grow"><h1>Tài liệu</h1><div class="sub">${fmtN(all.length)} file trong 90 ngày qua, từ mọi nhóm.</div></div>${unread ? askBtn(ASK.files(), `Nhờ Claude đọc ${unread} file mới`) : ''}</div>
+    <div class="chips">${F.map(([k, l]) => `<button class="chip ${FS.f === k ? 'on' : ''}" data-act="ffilter" data-id="${k}">${l}</button>`).join('')}</div>
+    <section class="card list">${h || '<div class="empty">Không có file nào.</div>'}</section>`;
+}
+
+// ============================ page: groups ============================
+async function pageGroups() {
+  const rows = (await api('/api/sources')).sources.sort((a, b) => (b.matched7d - a.matched7d) || (b.msgs7d - a.msgs7d));
+  $('#view').innerHTML = `<div class="ph"><div class="grow"><h1>Nhóm</h1><div class="sub">${rows.length} cuộc trò chuyện. Tắt nhóm toàn quảng cáo để bản tin gọn hơn; nhóm đã tắt vẫn tìm và đọc được.</div></div><button class="btn alt" data-act="sync">${ic('sync')}Lấy tin cũ từ điện thoại</button></div>
+    <section class="card glist">${rows.map(r => `<div class="row ${r.pref === 'mute' ? 'off' : ''}">${avatar(r.name, r.id, 34)}<div class="nm" data-act="chat" data-id="${esc(r.id)}">${esc(r.name || '(không tên)')}</div>
+      <div class="n ${r.matched7d ? '' : 'dim'}" title="Số tin khớp một chủ đề trong 7 ngày">${r.matched7d ? r.matched7d + ' khớp chủ đề' : 'không khớp'}</div><div class="n dim hide-m">${r.msgs7d} tin / 7 ngày</div>
+      <label class="sw" title="Đưa nhóm này vào bản tin"><input type="checkbox" data-act="gtoggle" data-id="${esc(r.id)}" ${r.pref === 'mute' ? '' : 'checked'}><i></i></label></div>`).join('')}</section>`;
+}
+
+// ============================ drawer: a message in its conversation ============================
+function bubble(m, hit) {
+  let b;
+  switch (m.kind) {
+    case 'file': b = `<div class="fchip">${fileIcon(m.fileName)}<span>${esc(m.fileName)}</span><a class="btn alt sm" href="/file/${m.id}" target="_blank" rel="noopener" style="margin-left:6px">Mở</a></div>`; break;
+    case 'image': b = `<img class="photo" src="/file/${m.id}" alt="Ảnh" data-lb="/file/${m.id}">${m.text ? `<div class="txt">${linkify(esc(m.text))}</div>` : ''}`; break;
+    case 'video': b = '<div class="muted">▶ Video</div>'; break; case 'voice': b = '<div class="muted">🎤 Tin nhắn thoại</div>'; break; case 'sticker': b = '<div class="muted">😊 Sticker</div>'; break;
+    case 'link': { const u = (m.text.match(/https?:\/\/\S+/) || [''])[0]; b = `<a class="lk" href="${esc(u)}" target="_blank" rel="noopener noreferrer"><b>${esc(m.text.split(' — ')[0].replace(u, '').trim() || u)}</b><div class="small muted" style="word-break:break-all">${esc(u)}</div></a>`; break; }
+    default: b = `<div class="txt">${linkify(esc(m.text))}</div>`;
+  }
+  return `<div class="bub ${hit ? 'hit' : ''}" ${hit ? 'id="hit"' : ''}>${b}<span class="tm">${hm(m.ts)}</span></div>`;
+}
+function drawMsgs(msgs, target, isGroup) {
+  let h = '', prev = null;
+  msgs.forEach((m, i) => {
+    if (!prev || !sameDay(prev.ts, m.ts) || m.ts - prev.ts > 30 * 60000) h += `<div class="day">${esc(pillTime(m.ts))}</div>`;
+    const next = msgs[i + 1], same = (a, b) => a && b && a.whoId === b.whoId && a.self === b.self && Math.abs(b.ts - a.ts) < 5 * 60000;
+    const first = !same(prev, m), last = !same(m, next), nc = ['#d4673a','#2a7de1','#1f9d55','#9a5bd6','#c2410c','#0f766e'][hash(m.whoId) % 6];
+    h += `<div class="brow ${m.self ? 'self' : ''} ${first ? 'first' : ''}">${m.self ? '' : `<div class="gut">${last ? avatar(m.who, m.whoId, 30) : ''}</div>`}<div class="bcol">${!m.self && isGroup && first ? `<div class="who" style="color:${nc}">${esc(m.who)}</div>` : ''}${bubble(m, m.id === target)}</div></div>`;
+    prev = m;
+  });
+  return h;
+}
+async function openDrawer(id) {
+  const d = await api(`/api/context?id=${id}&radius=12`);
+  if (d.error) return toast('Không mở được tin này');
+  S.drawer = { chat: d.chat, msgs: d.messages, target: d.target, hasOlder: d.hasOlder, hasNewer: d.hasNewer };
+  showDrawer(true);
+}
+async function openChat(id) {
+  const d = await api(`/api/chat-msgs?id=${encodeURIComponent(id)}&dir=latest&limit=40`);
+  if (d.error) return;
+  S.drawer = { chat: d.chat, msgs: d.messages, target: null, hasOlder: d.more, hasNewer: false };
+  showDrawer(false);
+}
+function showDrawer(scrollToHit) {
+  const D = S.drawer, c = D.chat, tm = D.msgs.find(m => m.id === D.target);
+  $('#drawer').innerHTML = `<div class="dh"><button class="iconbtn" data-act="closedrawer" title="Đóng">${ic('x')}</button>${avatar(c.name, c.id, 38)}<div class="t"><b>${esc(c.name)}</b><span>${c.type === 'group' ? (c.memberCount ? fmtN(c.memberCount) + ' thành viên' : 'Nhóm') : 'Cá nhân'}</span></div></div>
+    <div class="db" id="db">${D.hasOlder ? '<button class="moreb" data-act="dolder">Tin cũ hơn</button>' : ''}${drawMsgs(D.msgs, D.target, c.type === 'group')}${D.hasNewer ? '<button class="moreb" data-act="dnewer">Tin mới hơn</button>' : ''}</div>
+    ${tm ? `<div class="df"><button class="btn soft sm" data-act="askmsg" data-k="${reg(tm)}">${ic('spark')}Hỏi Claude về tin này</button></div>` : ''}`;
+  $('#drawer').classList.add('open'); $('#drawer').setAttribute('aria-hidden', 'false'); $('#scrim').classList.add('open');
+  const db = $('#db'), hit = $('#hit', db);
+  if (scrollToHit && hit) {
+    // Images above the message load late and push it down; keep it centred until the person scrolls.
+    let moved = false; const stay = () => { if (!moved) hit.scrollIntoView({ block: 'center' }); };
+    ['wheel', 'touchstart', 'keydown'].forEach(ev => db.addEventListener(ev, () => { moved = true; }, { once: true, passive: true }));
+    db.querySelectorAll('img').forEach(i => i.addEventListener('load', stay)); stay();
+  } else db.scrollTop = db.scrollHeight;
+  db.querySelectorAll('img[data-lb]').forEach(img => { img.onerror = () => img.replaceWith(Object.assign(document.createElement('div'), { className: 'muted', textContent: '🖼 Ảnh (không tải được)' })); img.onclick = () => { const lb = document.createElement('div'); lb.className = 'lightbox'; lb.innerHTML = `<img src="${img.dataset.lb}">`; lb.onclick = () => lb.remove(); document.body.append(lb); }; });
+}
+function closeDrawer() { S.drawer = null; $('#drawer').classList.remove('open'); $('#drawer').setAttribute('aria-hidden', 'true'); $('#scrim').classList.remove('open'); }
+async function drawerMore(dir) {
+  const D = S.drawer, edge = dir === 'older' ? D.msgs[0] : D.msgs[D.msgs.length - 1];
+  const r = await api(`/api/chat-msgs?id=${encodeURIComponent(D.chat.id)}&dir=${dir}&ts=${edge.ts}&mid=${edge.id}&limit=30`);
+  if (dir === 'older') { D.msgs = [...r.messages, ...D.msgs]; D.hasOlder = r.more; } else { D.msgs = [...D.msgs, ...r.messages]; D.hasNewer = r.more; }
+  const keep = $('#db').scrollTop, h0 = $('#db').scrollHeight; showDrawer(false);
+  $('#db').scrollTop = dir === 'older' ? $('#db').scrollHeight - h0 + keep : keep;
+}
+
+// ============================ search ============================
+let sTimer;
+function openSearch() {
+  closeMenu(); $('#layer').innerHTML = `<div class="scrim open" id="ss" style="z-index:49"></div><div class="sres"><input id="sq" placeholder="Tìm trong mọi nhóm: tên văn bản, người, con số… (gõ không dấu cũng được)" autocomplete="off"><div class="rs" id="srs"><div class="empty">Gõ để tìm. Enter mở kết quả đầu tiên.</div></div></div>`;
+  $('#ss').onclick = closeSearch; const q = $('#sq'); q.focus();
+  q.oninput = () => { clearTimeout(sTimer); const v = q.value.trim(); if (!v) { $('#srs').innerHTML = '<div class="empty">Gõ để tìm.</div>'; return; } sTimer = setTimeout(async () => { const { messages } = await api('/api/search?q=' + encodeURIComponent(v)); $('#srs').innerHTML = (messages.length ? messages.map(m => msgCard(m, v.split(/\s+/))).join('') : '<div class="empty">Không thấy tin nào.</div>') + `<div style="padding:10px 14px;border-top:1px solid var(--line2)">${askBtn(ASK.search(v), 'Nhờ Claude tổng hợp kết quả', 'btn sm soft')}</div>`; }, 220); };
+  q.onkeydown = e => { if (e.key === 'Escape') closeSearch(); if (e.key === 'Enter') { const f = $('#srs .msg'); if (f) { closeSearch(); openDrawer(Number(f.dataset.id)); } } };
+}
+const closeSearch = () => { $('#layer').innerHTML = ''; };
+
+// ============================ events ============================
+document.addEventListener('click', async e => {
+  if (!e.target.closest('.pop') && !e.target.closest('#gear')) closeMenu();
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const a = el.dataset.act, id = el.dataset.id, o = el.dataset.k !== undefined ? S.reg[el.dataset.k] : null;
+  if (el.tagName === 'A' && a !== 'src') return;
+  if (el.type === 'checkbox' && a !== 'gtoggle') return;
+  if (a === 'src') { closeSearch(); return openDrawer(Number(id)); }
+  if (a === 'ask') return ask(o);
+  if (a === 'askmsg') return ask(ASK.msg(o));
+  if (a === 'askfile') return ask(ASK.file(o));
+  if (a === 'closedrawer') return closeDrawer();
+  if (a === 'dolder') return drawerMore('older'); if (a === 'dnewer') return drawerMore('newer');
+  if (a === 'edittopic') { e.preventDefault(); e.stopPropagation(); const t = S.topics.find(x => x.id === Number(id)) || (TS.data?.topic?.id === Number(id) ? TS.data.topic : null); return topicModal(id ? t : null); }
+  if (a === 'tchat') return pageTopic(TS.id, id);
+  if (a === 'tmore') { const last = TS.msgs[TS.msgs.length - 1]; const r = await api(`/api/topic?id=${TS.id}&limit=60&before=${last.ts}${TS.chat ? '&chat=' + encodeURIComponent(TS.chat) : ''}`); TS.msgs = [...TS.msgs, ...r.messages]; TS.more = r.more; return drawTopic(); }
+  if (a === 'ffilter') { FS.f = id; return drawFiles(); }
+  if (a === 'chat') return openChat(id);
+  if (a === 'gtoggle') { await post('/api/chat-pref', { id, pref: el.checked ? null : 'mute' }); el.closest('.row').classList.toggle('off', !el.checked); return toast(el.checked ? 'Đã đưa nhóm vào bản tin.' : 'Đã tắt nhóm khỏi bản tin. Vẫn tìm và đọc được.'); }
+  if (a === 'sync') { const r = await post('/api/sync', { days: 14 }); return toast(r.message); }
+  if (a === 'saveprofile') { await post('/api/profile', { text: $('#prof').value }); return toast('Đã lưu. Lần sau Claude sẽ nói đúng chuyện của bạn hơn.'); }
+});
+document.addEventListener('keydown', e => {
+  const typing = /INPUT|TEXTAREA/.test(document.activeElement.tagName);
+  if (e.key === '/' && !typing) { e.preventDefault(); openSearch(); }
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openSearch(); }
+  if (e.key === 'Escape') { closeMenu(); if (S.drawer) closeDrawer(); else $('#layer').innerHTML = ''; }
+});
+$('#scrim').onclick = closeDrawer; $('#sbtn').onclick = openSearch;
+$('#gear').onclick = e => { e.stopPropagation(); openMenu($('#gear'), 'Nút "Hỏi Claude" mở bằng', [['app', 'Ứng dụng Claude'], ['code', 'Claude Code (trong ứng dụng Claude)']].map(([k, l]) => ({ label: (S.ask === k ? '✓ ' : '') + l, on: S.ask === k, run: () => { S.ask = k; localStorage.setItem('ask', k); toast('Đã đổi. Câu hỏi luôn được chép sẵn vào clipboard.'); } }))); };
+
+// ============================ router & live updates ============================
+async function route(keep) {
+  const p = (location.hash.replace(/^#\/?/, '') || '').split('/').filter(Boolean);
+  S.route = p.length ? p : ['brief']; S.reg = []; closeMenu();
+  renderChrome(); const y = scrollY, r = S.route[0];
+  if (r === 'topics') await pageTopics(); else if (r === 'topic') { if (!S.topics.length) S.topics = (await api('/api/topics')).topics; await pageTopic(Number(S.route[1])); }
+  else if (r === 'files') await pageFiles(); else if (r === 'groups') await pageGroups(); else await pageBrief();
+  renderChrome(); scrollTo(0, keep === true ? y : 0);
+}
+// The page and Claude share one database: poll a small fingerprint and refresh when Claude has written something.
+async function pulseNow() {
+  const pu = await api('/api/pulse'), was = S.pulse; S.pulse = pu; S.status = await api('/api/status');
+  if (!was) return;
+  const r = S.route[0], editing = /INPUT|TEXTAREA/.test(document.activeElement.tagName) || $('#pop') || $('#layer').innerHTML;
+  if (pu.msg !== was.msg || pu.brief !== was.brief) { try { S.bp = await api('/api/brief'); } catch {} }
+  if (pu.brief !== was.brief) toast('Claude vừa cập nhật bản tin');
+  if (editing || S.drawer) return renderChrome();
+  if (pu.brief !== was.brief && r === 'brief') return route(true);
+  if (pu.fnotes !== was.fnotes && r === 'files') return route(true);
+  renderChrome();
+}
+setInterval(() => { if (!document.hidden) pulseNow(); }, 6000);
+addEventListener('hashchange', () => route());
+document.addEventListener('visibilitychange', () => { if (!document.hidden) pulseNow(); });
+(async () => {
+  [S.status, S.topics] = await Promise.all([api('/api/status'), api('/api/topics').then(r => r.topics)]);
+  S.pulse = await api('/api/pulse');
+  await route();
+  if (!S.bp) S.bp = await api('/api/brief'); renderChrome();
+})();
+</script>
+</body>
+</html>

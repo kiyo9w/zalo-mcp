@@ -1,0 +1,40 @@
+{
+  "name": "zalo-mcp",
+  "version": "0.3.0",
+  "description": "MCP server that lets Claude read, search and send Zalo messages (personal account) via zca-js",
+  "type": "module",
+  "bin": {
+    "zalo-mcp": "dist/cli.js"
+  },
+  "main": "dist/server.js",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "build": "tsc -p .",
+    "dev": "tsc -p . --watch",
+    "start": "node dist/cli.js serve",
+    "login": "node dist/cli.js login",
+    "test": "node --test dist/test/",
+    "pack": "bash scripts/pack.sh"
+  },
+  "license": "MIT",
+  "private": true,
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "fflate": "^0.8.4",
+    "unpdf": "^3.0.0",
+    "zca-js": "^2.4.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  },
+  "files": [
+    "dist",
+    "web",
+    "skills",
+    "manifest.json"
+  ]
+}

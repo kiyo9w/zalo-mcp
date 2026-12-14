@@ -1,0 +1,11 @@
+{
+  "name": "zalo",
+  "version": "0.3.0",
+  "description": "Zalo cho Claude Code: bản tin theo chủ đề từ nhiều nhóm, mỗi ý có nguồn; đọc file; gửi tin khi được đồng ý.",
+  "skills": "./skills",
+  "mcpServers": "./.mcp.json",
+  "author": {
+    "name": "Zalo MCP"
+  },
+  "license": "MIT"
+}
