@@ -81,6 +81,7 @@ function registerPrompts(server: McpServer): void {
   const wrap = (name: string, extra = "") => ({
     messages: [{ role: "user" as const, content: { type: "text" as const, text: `Làm theo quy trình dưới đây bằng các công cụ zalo_*.${extra}\n\n${PLAYBOOKS[name].text}` } }],
   });
+  server.registerPrompt("bat_dau", { title: PLAYBOOKS.bat_dau.title, description: PLAYBOOKS.bat_dau.description }, () => wrap("bat_dau"));
   server.registerPrompt("ban_tin", { title: PLAYBOOKS.ban_tin.title, description: PLAYBOOKS.ban_tin.description }, () => wrap("ban_tin"));
   server.registerPrompt(
     "chu_de",

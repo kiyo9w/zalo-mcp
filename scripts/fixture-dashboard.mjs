@@ -93,7 +93,7 @@ if (!EMPTY) {
   writeFileSync(imgPath, picture(77, 640, 420));
   db.setFilePath(ids.chart, imgPath);
 
-  ws.setProfile("Tôi điều hành công ty phân phối thiết bị y tế ở Đà Nẵng, có đầu tư chứng khoán.");
+  ws.setProfile("- Điều hành công ty phân phối thiết bị y tế ở Đà Nẵng (từ các nhóm)\n- Có đầu tư chứng khoán, hay theo dõi nhóm ngân hàng (từ tin bạn gửi)\n- Có vẻ đang tìm gói thầu bệnh viện ở miền Trung (từ tin bạn gửi)", "claude");
   ws.saveBrief({
     headline: "Lãi huy động giảm nhẹ, chứng khoán chịu áp lực khối ngoại; có gói thầu siêu âm ở Quảng Nam hạn thứ sáu.",
     needs_you: [

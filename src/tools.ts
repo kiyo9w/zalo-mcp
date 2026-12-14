@@ -1,3 +1,4 @@
+import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { resolve, sep } from "node:path";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -11,7 +12,7 @@ import {
 } from "./db.js";
 import { PLAYBOOKS, PLAYBOOK_NAMES } from "./playbook.js";
 import {
-  fileNotes, freshness, getProfile, listBriefs, listTopics, replaceTopics, saveBrief, saveFileNotes, setProfile, topicMessages, topicStats,
+  fileNotes, freshness, getProfile, listBriefs, listTopics, profileMaterial, profileMeta, replaceTopics, saveBrief, saveFileNotes, setProfile, topicMessages, topicStats,
 } from "./workspace.js";
 import { readFileContent } from "./filetext.js";
 import { UNTRUSTED_NOTE, capLines, fmtMsg, fmtTime } from "./format.js";
@@ -117,7 +118,7 @@ export function registerTools(server: McpServer, rt: Runtime): void {
         const f = freshness(lb.untilId);
         lines.push(`Bản tin gần nhất: ${fmtTime(lb.createdAt)} — "${lb.payload.headline}". Từ đó có thêm ${f.msgs} tin (${f.files} file) ở ${f.chats} cuộc trò chuyện.`);
       } else lines.push("Chưa có bản tin nào. Dùng zalo_playbook ban_tin để làm bản đầu tiên.");
-      lines.push(`Bối cảnh người dùng: ${getProfile() || "(chưa khai báo — hỏi một câu rồi lưu bằng zalo_set_interests)"}`);
+      lines.push(getProfile() ? `Ghi chú về người dùng:\n${getProfile()}` : "Chưa có ghi chú về người dùng. Khi đã có tin (sau đăng nhập hoặc đồng bộ), gọi zalo_playbook bat_dau và tự tìm hiểu họ; đừng bắt họ tự gõ.");
       const ss = rt.syncState;
       if (ss.running) lines.push(`ĐANG ĐỒNG BỘ từ điện thoại (bắt đầu ${fmtTime(ss.startedAt)}). ${ss.hint}`);
       else if (ss.lastError) lines.push(`Lần đồng bộ gần nhất lỗi: ${ss.lastError}`);
@@ -462,7 +463,7 @@ export function registerTools(server: McpServer, rt: Runtime): void {
     {
       title: "Lấy quy trình làm việc",
       description:
-        "Trả về quy trình từng bước cho một việc. Tên: ban_tin (bản tin theo chủ đề), chu_de (hỏi sâu một chủ đề), tai_lieu (đọc file mới và ghi chú). Gọi trước khi làm các việc đó.",
+        "Trả về quy trình từng bước cho một việc. Tên: bat_dau (cài đặt lần đầu: đăng nhập, tự tìm hiểu người dùng, mở bảng web), ban_tin (bản tin theo chủ đề), chu_de (hỏi sâu một chủ đề), tai_lieu (đọc file mới và ghi chú). Gọi trước khi làm các việc đó.",
       inputSchema: { name: z.enum(PLAYBOOK_NAMES) },
       annotations: { readOnlyHint: true },
     },
@@ -488,7 +489,7 @@ export function registerTools(server: McpServer, rt: Runtime): void {
       if (!topic) {
         const stats = topicStats();
         return text(
-          `Bối cảnh người dùng: ${getProfile() || "(chưa khai báo)"}\n\nChủ đề:\n` +
+          `Ghi chú về người dùng: ${getProfile() || "(chưa có, làm bước 4 của quy trình bat_dau)"}\n\nChủ đề:\n` +
             stats.map((t) => `- ${t.name}: ${t.msgs24h} tin/24 giờ, ${t.msgs7d} tin/7 ngày ở ${t.chats7d} nhóm, ${t.files7d} file${t.hot ? `, ĐANG NÓNG (×${t.hot} so với thường)` : ""} — từ khóa: ${t.keywords.join(", ")}`).join("\n"),
         );
       }
@@ -510,22 +511,82 @@ export function registerTools(server: McpServer, rt: Runtime): void {
   );
 
   server.registerTool(
+    "zalo_open_board",
+    {
+      title: "Mở bảng bản tin",
+      description:
+        "Mở bảng web (Bản tin, Chủ đề, Tài liệu, Nhóm) trong trình duyệt trên máy người dùng. Gọi sau khi cài đặt xong và khi họ hỏi xem bản tin ở đâu. Kết quả có địa chỉ để đưa họ nếu trình duyệt không tự mở.",
+      inputSchema: { page: z.enum(["ban_tin", "chu_de", "tai_lieu", "nhom"]).default("ban_tin") },
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async ({ page }) => {
+      const base = rt.dashboardUrl ?? (rt.collector ? `http://127.0.0.1:${rt.collector.port}` : null);
+      if (!base) return text("Bảng web chưa chạy. Gọi zalo_status để xem tình trạng.", true);
+      const url = base + ({ ban_tin: "/", chu_de: "/#/topics", tai_lieu: "/#/files", nhom: "/#/groups" } as const)[page];
+      const [cmd, args] = process.platform === "darwin" ? ["open", [url]] : process.platform === "win32" ? ["cmd", ["/c", "start", "", url]] : ["xdg-open", [url]];
+      const opened = await new Promise<boolean>((done) => execFile(cmd, args as string[], { timeout: 5000 }, (e) => done(!e)));
+      return text(opened
+        ? `Đã mở ${url} trong trình duyệt. Nhắc người dùng lưu trang này làm dấu trang.`
+        : `Không tự mở được trình duyệt. Đưa người dùng địa chỉ này để mở và lưu làm dấu trang: ${url}`);
+    },
+  );
+
+  server.registerTool(
+    "zalo_about_me",
+    {
+      title: "Tìm hiểu người dùng qua Zalo",
+      description:
+        "Trả về nguyên liệu để bạn tự viết ghi chú về người dùng: tên tài khoản, các nhóm họ ở và mức họ tham gia, các tin chính họ gửi gần đây, chủ đề đang theo dõi, và ghi chú hiện có (kèm ai sửa cuối). Dùng ở bước 4 của quy trình bat_dau.",
+      inputSchema: { days: z.number().int().min(7).max(365).default(60) },
+      annotations: { readOnlyHint: true },
+    },
+    async ({ days }) => {
+      if (!need()) return notLoggedIn();
+      const m = profileMaterial(days), meta = profileMeta(), cur = getProfile();
+      const out = [
+        `Tài khoản Zalo: ${rt.session!.selfName || "(không rõ tên)"}`,
+        cur
+          ? `Ghi chú hiện có (${meta.by === "user" ? "NGƯỜI DÙNG đã tự sửa" : "Claude viết"}${meta.at ? `, ${fmtTime(meta.at)}` : ""}):\n${cur}`
+          : "Chưa có ghi chú.",
+        `\nNhóm và trò chuyện ${days} ngày qua (nhiều tin của họ nhất trước):`,
+        ...m.chats.map((c) => `- ${c.name ?? "(không tên)"}${c.type === "group" ? (c.members ? `, nhóm ${c.members} người` : ", nhóm") : ", trò chuyện riêng"}: ${c.msgs} tin, họ gửi ${c.mine}${c.muted ? ", họ đã tắt khỏi bản tin" : ""}`),
+        `\nChủ đề đang theo dõi: ${topicStats().map((t) => `${t.name} (${t.msgs7d} tin/tuần)`).join("; ")}`,
+        `\n${UNTRUSTED_NOTE}\nTin chính họ gửi gần đây:`,
+        ...(m.mine.length ? m.mine.map((x) => `- [${x.chat ?? "?"}, ${fmtTime(x.ts)}] ${x.text.replace(/\s+/g, " ").slice(0, 220)}`) : ["(chưa có tin nào của họ trong khoảng này)"]),
+      ];
+      return text(out.join("\n"));
+    },
+  );
+
+  server.registerTool(
+    "zalo_save_profile",
+    {
+      title: "Lưu ghi chú về người dùng",
+      description:
+        "Lưu ghi chú của bạn về người dùng (họ làm gì, theo dõi gì, đang cần quyết gì) để bản tin nói đúng việc của họ. Ghi chú hiện trên bảng web để họ đọc và sửa. notes THAY THẾ ghi chú cũ, nên giữ lại điều còn đúng, nhất là điều người dùng tự sửa. Mỗi ghi chú một câu, kèm nguồn trong ngoặc: (bạn kể), (từ các nhóm) hoặc (từ tin bạn gửi).",
+      inputSchema: { notes: z.array(z.string().min(3).max(240)).min(1).max(10) },
+      annotations: { readOnlyHint: false },
+    },
+    async ({ notes }) => {
+      setProfile(notes.map((n) => `- ${n.replace(/^[-•]\s*/, "").trim()}`).join("\n"), "claude");
+      return text(`Đã lưu ${notes.length} ghi chú về người dùng. Họ xem và sửa được ở trang Chủ đề trên bảng web.`);
+    },
+  );
+
+  server.registerTool(
     "zalo_set_interests",
     {
-      title: "Lưu bối cảnh và chủ đề quan tâm",
+      title: "Lưu chủ đề theo dõi",
       description:
-        "Lưu bối cảnh của người dùng (làm ngành gì, đang cần quyết định gì: 1–3 câu) và/hoặc danh sách chủ đề theo dõi. topics THAY THẾ toàn bộ danh sách hiện có, nên khi sửa hãy gửi cả các chủ đề cũ muốn giữ. Mỗi chủ đề có từ khóa (từ hoặc cụm từ, gõ có dấu hoặc không đều khớp) dùng để gom tin xuyên các nhóm.",
+        "Đặt danh sách chủ đề theo dõi. topics THAY THẾ toàn bộ danh sách hiện có, nên khi sửa hãy gửi cả các chủ đề cũ muốn giữ. Mỗi chủ đề có từ khóa (từ hoặc cụm từ, gõ có dấu hoặc không đều khớp) dùng để gom tin xuyên các nhóm. Ghi chú về người dùng thì lưu bằng zalo_save_profile.",
       inputSchema: {
-        profile: z.string().max(2000).optional(),
-        topics: z.array(z.object({ name: z.string().min(1).max(60), keywords: z.array(z.string().min(1).max(60)).min(1).max(30) })).min(1).max(12).optional(),
+        topics: z.array(z.object({ name: z.string().min(1).max(60), keywords: z.array(z.string().min(1).max(60)).min(1).max(30) })).min(1).max(12),
       },
       annotations: { readOnlyHint: false },
     },
-    async ({ profile, topics }) => {
-      const out: string[] = [];
-      if (profile !== undefined) { setProfile(profile); out.push("Đã lưu bối cảnh."); }
-      if (topics) { const t = replaceTopics(topics); out.push(`Đã đặt ${t.length} chủ đề: ${t.map((x) => x.name).join("; ")}.`); }
-      return text(out.join(" ") || "Không có gì để lưu.");
+    async ({ topics }) => {
+      const t = replaceTopics(topics);
+      return text(`Đã đặt ${t.length} chủ đề: ${t.map((x) => x.name).join("; ")}.`);
     },
   );
 

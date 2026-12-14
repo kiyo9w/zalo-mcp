@@ -13,11 +13,38 @@ const PROFILE_PATH = () => join(DATA_DIR, "profile.md");
 export const DEFAULT_FOCUS =
   "Tin tức và phân tích về chính trị, kinh tế, thị trường; tài liệu và file có nội dung chiến lược, số liệu; việc cần quyết định cho công việc kinh doanh.";
 
+// The profile is Claude's notes about the person, so the brief speaks to their work. Claude writes it while setting
+// the tool up (zalo_save_profile) and keeps it current; the person only reads it on the page and corrects it.
 export function getProfile(): string {
   return existsSync(PROFILE_PATH()) ? readFileSync(PROFILE_PATH(), "utf-8").trim() : "";
 }
-export function setProfile(text: string): void {
+export type ProfileAuthor = "claude" | "user";
+export function setProfile(text: string, by: ProfileAuthor = "user"): void {
   writeFileSync(PROFILE_PATH(), text.trim() + "\n", { mode: 0o600 });
+  kvSet("profile_by", by);
+  kvSet("profile_at", String(Date.now()));
+}
+export function profileMeta(): { by: ProfileAuthor | null; at: number | null } {
+  const by = kvGet("profile_by");
+  return { by: by === "claude" || by === "user" ? by : null, at: kvGet("profile_at") ? Number(kvGet("profile_at")) : null };
+}
+
+/** What Claude can see about the person in Zalo: the groups they spend time in and what they write themselves. */
+export function profileMaterial(days = 60): {
+  chats: { name: string | null; type: string; members: number | null; muted: boolean; msgs: number; mine: number }[];
+  mine: { chat: string | null; ts: number; text: string }[];
+} {
+  const d = openDb(), since = Date.now() - days * DAY;
+  const chats = d.prepare(
+    `SELECT c.name, c.type, c.member_count AS members, c.pref = 'mute' AS muted, COUNT(m.id) AS msgs, SUM(m.is_self) AS mine
+     FROM chats c JOIN messages m ON m.chat_id = c.id AND m.ts >= ?
+     GROUP BY c.id ORDER BY mine DESC, msgs DESC LIMIT 30`,
+  ).all(since) as unknown as { name: string | null; type: string; members: number | null; muted: number | null; msgs: number; mine: number | null }[];
+  const mine = d.prepare(
+    `SELECT c.name AS chat, m.ts, m.text FROM messages m JOIN chats c ON c.id = m.chat_id
+     WHERE m.is_self = 1 AND m.kind = 'text' AND length(m.text) >= 12 AND m.ts >= ? ORDER BY m.ts DESC LIMIT 40`,
+  ).all(since) as unknown as { chat: string | null; ts: number; text: string }[];
+  return { chats: chats.map((c) => ({ ...c, muted: !!c.muted, mine: c.mine ?? 0 })), mine };
 }
 
 export interface Topic { id: number; name: string; keywords: string[] }

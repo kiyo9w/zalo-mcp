@@ -5,9 +5,9 @@ Claude đọc các nhóm Zalo của cậu, gom thành **bản tin theo chủ đ�
 ## Cài (một lần, khoảng 10 phút)
 
 1. Mở **ứng dụng Claude** trên máy tính. Vào **Settings → Extensions** (Cài đặt → Tiện ích), kéo file **`zalo-mcp.mcpb`** vào, bấm Install.
-2. Mở một cuộc trò chuyện mới trong Claude, gõ: **Đăng nhập Zalo**. Claude hiện mã QR. Trên điện thoại: mở Zalo → biểu tượng quét QR → quét mã → bấm Đồng ý.
-3. Gõ: **Đồng bộ tin 7 ngày từ điện thoại**. Mở Zalo trên điện thoại, giữ màn hình sáng, thấy hỏi thì bấm **Đồng ý**. Chờ vài phút.
-4. Mở trình duyệt vào địa chỉ **http://127.0.0.1:4848** (lưu lại làm dấu trang). Đó là bảng bản tin.
+2. Mở một cuộc trò chuyện mới trong Claude, gõ: **Bắt đầu dùng Zalo**. Claude hiện mã QR. Trên điện thoại: mở Zalo → biểu tượng quét QR → quét mã → bấm Đồng ý.
+3. Claude sẽ nhờ cậu lấy tin cũ từ điện thoại: mở Zalo trên điện thoại, giữ màn hình sáng, thấy hỏi thì bấm **Đồng ý**.
+4. Claude tự mở bảng bản tin trên trình duyệt (địa chỉ thường là **http://127.0.0.1:4848**), cậu lưu lại làm dấu trang. Claude cũng tự tìm hiểu cậu làm gì qua các nhóm Zalo, ghi lại ở mục **Chủ đề**; sai chỗ nào cậu sửa ở đó.
 
 ## Dùng hằng ngày
 
@@ -15,7 +15,7 @@ Claude đọc các nhóm Zalo của cậu, gom thành **bản tin theo chủ đ�
 2. Chờ Claude đọc (vài phút). Quay lại bảng: bản tin tự hiện.
 3. Muốn kiểm tra một ý: bấm vào **thẻ nhóm nhỏ dưới ý đó** để đọc tin gốc. Muốn hỏi sâu: bấm **Hỏi Claude thêm về chủ đề này**.
 
-Bốn mục trên bảng: **Bản tin** · **Chủ đề** (sửa từ khóa, ghi cậu làm ngành gì để Claude nói đúng chuyện của cậu) · **Tài liệu** (file từ mọi nhóm, kèm tóm tắt) · **Nhóm** (tắt nhóm toàn quảng cáo).
+Bốn mục trên bảng: **Bản tin** · **Chủ đề** (ghi chú Claude viết về cậu, sửa từ khóa) · **Tài liệu** (file từ mọi nhóm, kèm tóm tắt) · **Nhóm** (tắt nhóm toàn quảng cáo).
 
 Muốn hỏi tự do thì cứ nói với Claude, ví dụ: "Tìm trong Zalo các tin về lãi suất tuần này", "Đọc file mới nhất trong nhóm X".
 
