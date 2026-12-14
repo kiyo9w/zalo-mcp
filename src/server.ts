@@ -57,7 +57,7 @@ async function boot(rt: Runtime): Promise<void> {
 export async function serveMcp(): Promise<void> {
   const rt = createRuntime();
   await boot(rt);
-  const server = new McpServer({ name: "zalo", version: "0.3.0" }, { instructions: INSTRUCTIONS });
+  const server = new McpServer({ name: "zalo", version: "0.4.0" }, { instructions: INSTRUCTIONS });
   registerPrompts(server);
   registerTools(server, rt);
   await server.connect(new StdioServerTransport());

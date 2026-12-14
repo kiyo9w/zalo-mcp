@@ -515,7 +515,7 @@ export function registerTools(server: McpServer, rt: Runtime): void {
     {
       title: "Mở bảng bản tin",
       description:
-        "Mở bảng web (Bản tin, Chủ đề, Tài liệu, Nhóm) trong trình duyệt trên máy người dùng. Gọi sau khi cài đặt xong và khi họ hỏi xem bản tin ở đâu. Kết quả có địa chỉ để đưa họ nếu trình duyệt không tự mở.",
+        "Mở bảng web (Bản tin theo chủ đề, Tài liệu, Nhóm) trong trình duyệt trên máy người dùng. Gọi sau khi cài đặt xong và khi họ hỏi xem bản tin ở đâu. Kết quả có địa chỉ để đưa họ nếu trình duyệt không tự mở.",
       inputSchema: { page: z.enum(["ban_tin", "chu_de", "tai_lieu", "nhom"]).default("ban_tin") },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -569,7 +569,7 @@ export function registerTools(server: McpServer, rt: Runtime): void {
     },
     async ({ notes }) => {
       setProfile(notes.map((n) => `- ${n.replace(/^[-•]\s*/, "").trim()}`).join("\n"), "claude");
-      return text(`Đã lưu ${notes.length} ghi chú về người dùng. Họ xem và sửa được ở trang Chủ đề trên bảng web.`);
+      return text(`Đã lưu ${notes.length} ghi chú về người dùng. Họ xem và sửa được ở Cài đặt → Cá nhân hóa bản tin trên bảng web.`);
     },
   );
 
